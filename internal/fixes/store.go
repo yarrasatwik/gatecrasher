@@ -154,6 +154,13 @@ func (s *Store) Create(plans []model.Plan) ([]*model.PlanRecord, error) {
 
 // Approve loads the plan, applies Approve, saves and audits it.
 func (s *Store) Approve(id, by, channel, typedEnv, typedContaminate string, ttl time.Duration) (*model.PlanRecord, error) {
+	return s.ApproveWithPasskey(id, by, channel, typedEnv, typedContaminate, ttl, "", "")
+}
+
+// ApproveWithPasskey is Approve for a web approval backed by a passkey
+// assertion: the credential label and ID prefix are kept on the approval and
+// in the audit entry.
+func (s *Store) ApproveWithPasskey(id, by, channel, typedEnv, typedContaminate string, ttl time.Duration, passkeyLabel, passkeyID string) (*model.PlanRecord, error) {
 	rec, err := s.Get(id)
 	if err != nil {
 		return nil, err
@@ -164,6 +171,7 @@ func (s *Store) Approve(id, by, channel, typedEnv, typedContaminate string, ttl 
 		})
 		return rec, err
 	}
+	rec.Approval.Passkey, rec.Approval.PasskeyID = passkeyLabel, passkeyID
 	if err := s.Save(rec); err != nil {
 		return rec, err
 	}
@@ -172,6 +180,9 @@ func (s *Store) Approve(id, by, channel, typedEnv, typedContaminate string, ttl 
 	ap := rec.Approval
 	details := map[string]any{
 		"hash": rec.Plan.Hash, "channel": ap.Channel, "os_user": ap.OSUser, "expires_at": ap.ExpiresAt,
+	}
+	if passkeyLabel != "" || passkeyID != "" {
+		details["passkey"], details["passkey_id"] = passkeyLabel, passkeyID
 	}
 	actor := by
 	if ap.ByClaimed {

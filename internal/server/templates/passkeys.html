@@ -1,0 +1,42 @@
+{{define "content"}}{{with .Body}}
+<h1>Passkeys</h1>
+<p class="lead">A passkey makes approving a change to Production something only you can do at this computer. Once one is registered, approving, applying or rolling back a protected plan needs your device's PIN or fingerprint, and scripts cannot do it.</p>
+{{if not .Enabled}}<p class="empty">Passkeys are not enabled for this server.</p>{{else}}
+<div id="passkey-root" data-csrf="{{$.CSRF}}" data-first="{{if .FirstTime}}1{{else}}0{{end}}">
+
+<section class="card" aria-labelledby="pk-list-h">
+  <h2 id="pk-list-h">Registered passkeys</h2>
+  {{if .Passkeys}}<div class="table-wrap"><table>
+    <thead><tr><th scope="col">Label</th><th scope="col">ID</th><th scope="col">Registered</th><th scope="col">Sign count</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+    <tbody>{{range .Passkeys}}<tr>
+      <th scope="row">{{.Label}}</th><td><code>{{.IDPrefix}}</code></td><td><time>{{time .CreatedAt}}</time></td><td>{{.SignCount}}</td>
+      <td><button class="btn btn-small" type="button" data-pk-delete="{{.ID}}" data-pk-label="{{.Label}}">Remove</button></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  <p class="help">Removing a passkey needs a passkey too. Production approvals stay typed-only again if none is left.</p>
+  {{else}}<p class="empty">No passkey yet. Production approvals use the typed environment name and plan hash until you register one.</p>{{end}}
+</section>
+
+<section class="card" aria-labelledby="pk-add-h">
+  <h2 id="pk-add-h">{{if .FirstTime}}Register a passkey{{else}}Add another passkey{{end}}</h2>
+  <p>Registering needs the one-time code that <code>gatecrasher serve</code> printed in its terminal. Look for the line starting <code>passkey</code>. It works once, then a new one is printed.</p>
+  <form id="pk-register" class="approve-form" autocomplete="off">
+    <div class="field">
+      <label for="pk-code">Registration code from the terminal</label>
+      <input id="pk-code" name="code" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" maxlength="16">
+    </div>
+    <div class="field">
+      <label for="pk-label">Name for this passkey</label>
+      <input id="pk-label" name="label" type="text" autocomplete="off" maxlength="40" placeholder="Laptop Windows Hello">
+    </div>
+    {{if not .FirstTime}}<p class="help">You will confirm with a passkey you already registered first.</p>{{end}}
+    <div class="actions"><button class="btn btn-primary btn-passkey" type="submit">Register passkey</button></div>
+    <p class="help">Your device will ask for your PIN or fingerprint.</p>
+  </form>
+  <p id="pk-status" class="help passkey-status" role="status" aria-live="polite"></p>
+</section>
+
+<p class="muted">Passkeys are bound to <code>{{.Origin}}</code>. Open Gatecrasher at that address; the 127.0.0.1 address is redirected there.</p>
+</div>
+{{end}}
+{{end}}{{end}}

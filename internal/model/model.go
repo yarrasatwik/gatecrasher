@@ -489,6 +489,11 @@ type Approval struct {
 	// ByClaimed is true when By is not the OS user: the name is a claim
 	// the approver made, not something Gatecrasher could check.
 	ByClaimed bool `json:"by_claimed,omitempty"`
+	// Passkey is the label of the passkey that approved this plan, and
+	// PasskeyID the start of its credential ID. Set only for channel
+	// "web+passkey".
+	Passkey   string `json:"passkey,omitempty"`
+	PasskeyID string `json:"passkey_id,omitempty"`
 }
 
 // PlanState is the lifecycle state of a plan on disk.
