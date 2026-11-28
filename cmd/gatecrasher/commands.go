@@ -522,6 +522,9 @@ func approve(ctx context.Context, args []string, g *gate) error {
 	}
 	typedEnv, typedContaminate := *confirm, *contaminate
 	if isProtected(a, pending.Plan) {
+		if err := passkeyRefusal(a, pending.Plan.Environment); err != nil {
+			return refused(a, g, *by, id, err)
+		}
 		if err := g.refusal(pending.Plan.Environment, *confirm != ""); err != nil {
 			return refused(a, g, *by, id, err)
 		}
@@ -545,6 +548,16 @@ func approve(ctx context.Context, args []string, g *gate) error {
 	fmt.Printf("  %s approved by %s until %s (hash %s…)\n", bold(rec.Plan.ID), *by,
 		rec.Approval.ExpiresAt.Local().Format("15:04"), rec.Plan.Hash[:12])
 	return nil
+}
+
+// passkeyRefusal is the terminal's answer once a passkey is registered: a
+// protected environment is then approved in the web UI with the passkey, not
+// by typing in a terminal.
+func passkeyRefusal(a *app.App, env string) error {
+	if !a.PasskeysRegistered() {
+		return nil
+	}
+	return fmt.Errorf("refusing to approve a change to the protected environment %q: Production requires a passkey: approve in gatecrasher serve", env)
 }
 
 // isProtected reports whether a plan changes a protected environment:
@@ -691,6 +704,11 @@ func fixAll(ctx context.Context, args []string, g *gate) error {
 		printPlan(rec)
 		var typed string
 		if isProtected(a, rec.Plan) {
+			if err := passkeyRefusal(a, rec.Plan.Environment); err != nil {
+				gateErr = refused(a, g, currentUser(), rec.Plan.ID, err)
+				fmt.Println("    " + red(safe(err.Error())))
+				continue
+			}
 			if err := g.refusal(rec.Plan.Environment, false); err != nil {
 				gateErr = refused(a, g, currentUser(), rec.Plan.ID, err)
 				fmt.Println("    " + red(safe(err.Error())))

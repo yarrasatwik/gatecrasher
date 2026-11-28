@@ -44,9 +44,10 @@ func init() {
 		{"report", "re-render the latest report: --format html|md|json|sarif", cmdReport},
 		{"parity", "engine vs live agreement over N random identities", cmdParity},
 		{"watch", "register a signed Flagsmith webhook and alert on new holes", cmdWatch},
-		{"serve", "web UI on 127.0.0.1:8787 (with optional --watch)", cmdServe},
+		{"serve", "web UI, served at http://localhost:8787 (with optional --watch)", cmdServe},
 		{"ci", "inside-view audit for CI: SARIF + job summary, exit 1 at --fail-on", cmdCI},
 		{"audit-log", "show and verify the hash-chained audit log", cmdAuditLog},
+		{"passkeys", "passkeys for Production approvals: list (read-only; register in gatecrasher serve)", cmdPasskeys},
 		{"mcp", "read-only MCP server for coding agents (stdio)", cmdMCP},
 		{"version", "print version", cmdVersion},
 	}
