@@ -273,7 +273,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 | Changes applied through the official Flagsmith CLI | **5 / 5**, all re-verified |
 | Fix live on the API | **1.2 s** for Server-side only (7.3 s at worst) · **5.4 s** for the client-traits setting (Gatecrasher waits for every API worker, then re-attacks) |
 | Watch alert after a dashboard change | **7.9 s** from the change to the alert in the web UI |
-| Full audit | **204 s** with Claude classifying and explaining every finding |
+| Full audit | **204 s** with Claude classifying and explaining every finding. Each Claude Code call starts a separate `claude -p` process (several seconds before the model answers); up to `ai.concurrency` (default 4) run at once. The lab profile also checks parity on 1000 identities instead of 200, about 800 more requests; use `--parity 200` for a faster run |
 | Claude vs deterministic classification | **92 %** agreement; Claude-only suggestions are listed for review, never counted |
 | Integration suite | 9 end-to-end scenarios against real Flagsmith on every PR (v1 and v2 environments) |
 
