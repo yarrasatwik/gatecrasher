@@ -28,6 +28,9 @@ func cmdServe(ctx context.Context, args []string) error {
 	if note := keySplitNote(a); note != "" {
 		fmt.Fprintln(os.Stderr, note)
 	}
+	if note := plainKeyNote(a.Cfg); note != "" {
+		fmt.Fprintln(os.Stderr, note)
+	}
 	opts := server.Options{
 		Backend: &app.Backend{A: a, Audit: app.AuditOptions{Outside: true, Inside: a.InsideView(), ParitySamples: a.Cfg.ParitySamples(), Explain: true}},
 		Addr:    *addr,
@@ -75,7 +78,7 @@ func cmdServe(ctx context.Context, args []string) error {
 // rollbacks use the same key as audits. It is empty when the keys are split
 // or no org key is configured at all.
 func keySplitNote(a *app.App) string {
-	if a.KeysSplit() || !a.InsideView() {
+	if a.KeysSplit() || !a.InsideView() || a.Cfg.WritesDisabled {
 		return ""
 	}
 	return yellow("note") + "      GATECRASHER_WRITE_API_KEY is not set, so applies and rollbacks use GATECRASHER_ORG_API_KEY: the keys are not split."

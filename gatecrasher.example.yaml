@@ -38,6 +38,9 @@ flagsmith:
 # or Sec-Fetch-Site: same-origin header); curl and scripts are refused.
 # Writes (apply, rollback) can use a separate GATECRASHER_WRITE_API_KEY that
 # only `serve` and a person at a real terminal load; see .env.example.
+# Best kept encrypted: `gatecrasher writekey set` writes <state_dir>/writekey.enc
+# (passphrase typed at a terminal; refused in agent or CI sessions), and `serve`
+# asks for the passphrase at start. Press Enter to skip and serve stays read-only.
 # An environment named Production is always protected; this list can add more.
 # (flagsmith.production_environments is the older name and still works.)
 protected_environments: [Production]

@@ -137,13 +137,20 @@ type Config struct {
 	OrgAPIKey string `yaml:"-"`
 	// WriteAPIKey is GATECRASHER_WRITE_API_KEY, used only to apply and roll
 	// back. It is empty unless the config was loaded with LoadForWrites.
-	WriteAPIKey   string            `yaml:"-"`
-	ServerKeys    map[string]string `yaml:"-"` // env name -> ser. key
-	ClientKeys    map[string]string `yaml:"-"` // env name -> client key (optional)
-	AnthropicKey  string            `yaml:"-"`
-	Model         string            `yaml:"-"`
-	WebhookSecret string            `yaml:"-"`
-	SlackWebhook  string            `yaml:"-"`
+	WriteAPIKey string `yaml:"-"`
+	// WriteKeyInDotEnv is true when .env defines GATECRASHER_WRITE_API_KEY in
+	// plain text. Only set by LoadForWrites.
+	WriteKeyInDotEnv bool `yaml:"-"`
+	// WritesDisabled is set when an encrypted write key exists but was not
+	// unlocked. Applies and rollbacks are then refused, not sent with the
+	// org key.
+	WritesDisabled bool              `yaml:"-"`
+	ServerKeys     map[string]string `yaml:"-"` // env name -> ser. key
+	ClientKeys     map[string]string `yaml:"-"` // env name -> client key (optional)
+	AnthropicKey   string            `yaml:"-"`
+	Model          string            `yaml:"-"`
+	WebhookSecret  string            `yaml:"-"`
+	SlackWebhook   string            `yaml:"-"`
 
 	Path string `yaml:"-"`
 	lock *scope.Lock
@@ -247,7 +254,7 @@ func load(path string, withWriteKey bool) (*Config, error) {
 	if path != "" {
 		dir = filepath.Dir(path)
 	}
-	loadDotEnv(filepath.Join(dir, ".env"), withWriteKey)
+	c.WriteKeyInDotEnv = loadDotEnv(filepath.Join(dir, ".env"), withWriteKey)
 	c.fromEnv(withWriteKey)
 	c.Defaults()
 	if err := c.Validate(); err != nil {
@@ -405,10 +412,11 @@ func (c *Config) PropagationTimeout() time.Duration {
 
 // loadDotEnv sets variables from a KEY=VALUE file without overriding
 // variables already present in the process environment.
-func loadDotEnv(path string, withWriteKey bool) {
+// It reports whether the file defines the write key (and withWriteKey is on).
+func loadDotEnv(path string, withWriteKey bool) (hasWriteKey bool) {
 	f, err := os.Open(path)
 	if err != nil {
-		return
+		return false
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
@@ -426,10 +434,14 @@ func loadDotEnv(path string, withWriteKey bool) {
 		if k == WriteKeyEnv && !withWriteKey {
 			continue // keep the write key out of processes that never write
 		}
+		if k == WriteKeyEnv && v != "" {
+			hasWriteKey = true
+		}
 		if _, exists := os.LookupEnv(k); !exists {
 			_ = os.Setenv(k, v)
 		}
 	}
+	return hasWriteKey
 }
 
 // Profiles tune how many probes an audit sends. "lab" is a local or private
