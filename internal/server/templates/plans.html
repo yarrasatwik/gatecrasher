@@ -87,17 +87,21 @@
       <input id="exp-{{$id}}" name="typed_contaminate" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="exp-help-{{$id}}{{if .Err}} err-{{$id}}{{end}}"{{if .Err}} aria-invalid="true"{{end}}>
       <p class="help" id="exp-help-{{$id}}">Applying it can contaminate the experiment's results.</p>
     </div>{{end}}
+    {{if .Passkey}}<input type="hidden" name="challenge_id" value=""><input type="hidden" name="assertion" value="">{{end}}
     <div class="actions">
-      <button class="btn btn-primary" type="submit"{{if .Stamp}} data-unlock-after="{{.UnlockAfter}}" aria-describedby="delay-help-{{$id}}"{{end}}>Approve</button>
-      <button class="btn" type="submit" formaction="/plans/{{$id}}/reject" formnovalidate>Reject</button>
+      {{if .Passkey}}<button class="btn btn-primary btn-passkey" type="button" data-passkey="approve" data-plan="{{$id}}" data-unlock-after="{{.UnlockAfter}}" aria-describedby="delay-help-{{$id}} pk-help-{{$id}}">Approve with passkey</button>
+      {{else}}<button class="btn btn-primary" type="submit"{{if .Stamp}} data-unlock-after="{{.UnlockAfter}}" aria-describedby="delay-help-{{$id}}"{{end}}>Approve</button>
+      {{end}}<button class="btn" type="submit" formaction="/plans/{{$id}}/reject" formnovalidate>Reject</button>
     </div>
+    {{if .Passkey}}<p class="help" id="pk-help-{{$id}}">Your device will ask for your PIN or fingerprint.</p><p class="help passkey-status" id="pk-status-{{$id}}" role="status" aria-live="polite"></p>{{end}}
     {{if .Stamp}}<p class="help" id="delay-help-{{$id}}">Approve unlocks {{.UnlockAfter}} seconds after this page loads, so a protected environment is never changed by reflex. The server refuses an earlier approval.</p>{{end}}
+    {{if .PasskeyNotice}}<p class="help passkey-notice"><a href="/passkeys">Register a passkey to require it for Production approvals</a></p>{{end}}
   </form>
   {{else if or .CanApply .CanVerify .CanRollback .CanReject}}
   <div class="actions" role="group" aria-label="Actions for plan {{$id}}">
-    {{if .CanApply}}<form method="post" action="/plans/{{$id}}/apply"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn btn-primary" type="submit">Apply to Flagsmith</button></form>{{end}}
+    {{if .CanApply}}<form method="post" action="/plans/{{$id}}/apply"><input type="hidden" name="csrf_token" value="{{$.CSRF}}">{{if .Passkey}}<input type="hidden" name="rendered_at" value="{{.Stamp}}"><input type="hidden" name="challenge_id" value=""><input type="hidden" name="assertion" value=""><button class="btn btn-primary btn-passkey" type="button" data-passkey="apply" data-plan="{{$id}}">Apply with passkey</button>{{else}}<button class="btn btn-primary" type="submit">Apply to Flagsmith</button>{{end}}</form>{{end}}
     {{if .CanVerify}}<form method="post" action="/plans/{{$id}}/verify"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn btn-primary" type="submit">Verify (re-attack)</button></form>{{end}}
-    {{if .CanRollback}}<form method="post" action="/plans/{{$id}}/rollback"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit">Roll back</button></form>{{end}}
+    {{if .CanRollback}}<form method="post" action="/plans/{{$id}}/rollback"><input type="hidden" name="csrf_token" value="{{$.CSRF}}">{{if .Passkey}}<input type="hidden" name="rendered_at" value="{{.Stamp}}"><input type="hidden" name="challenge_id" value=""><input type="hidden" name="assertion" value=""><button class="btn btn-passkey" type="button" data-passkey="rollback" data-plan="{{$id}}">Roll back with passkey</button>{{else}}<button class="btn" type="submit">Roll back</button>{{end}}</form>{{end}}
     {{if .CanReject}}<form method="post" action="/plans/{{$id}}/reject"><input type="hidden" name="csrf_token" value="{{$.CSRF}}"><button class="btn" type="submit">Reject</button></form>{{end}}
   </div>
   {{end}}

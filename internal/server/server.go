@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/yarrasatwik/gatecrasher/internal/passkey"
 )
 
 // DefaultAddr is the default listen address: loopback only.
@@ -55,6 +57,12 @@ type Options struct {
 	// Now is the clock used for the protected-environment review delay;
 	// defaults to time.Now.
 	Now func() time.Time
+	// Passkeys, if set, enables WebAuthn passkeys: the /passkeys page, and
+	// a passkey assertion for approving, applying and rolling back protected
+	// plans once one is registered. The UI must then be served at
+	// Passkeys.Origin() (http://localhost:<port>); requests that arrive by
+	// IP address are redirected there.
+	Passkeys *passkey.Manager
 }
 
 // Server is the web UI.
@@ -114,6 +122,7 @@ func (s *Server) Close() { s.cancel() }
 func (s *Server) Handler() http.Handler {
 	var h http.Handler = s.mux
 	h = s.csrf(h)
+	h = s.canonicalHost(h)
 	h = s.hostCheck(h)
 	return securityHeaders(h)
 }
@@ -151,6 +160,11 @@ func (s *Server) routes() *http.ServeMux {
 	m.HandleFunc("GET /watch", s.watchPage)
 	m.HandleFunc("GET /watch/stream", s.watchStream)
 	m.HandleFunc("GET /audit", s.auditPage)
+	m.HandleFunc("GET /passkeys", s.passkeysPage)
+	m.HandleFunc("POST /passkeys/assert/begin", s.passkeyAssertBegin)
+	m.HandleFunc("POST /passkeys/register/begin", s.passkeyRegisterBegin)
+	m.HandleFunc("POST /passkeys/register/finish", s.passkeyRegisterFinish)
+	m.HandleFunc("POST /passkeys/delete", s.passkeyDelete)
 	if s.opts.Files != nil {
 		m.Handle("GET /files/", s.opts.Files)
 	}

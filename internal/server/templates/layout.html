@@ -21,7 +21,8 @@
         <li><a href="/"{{if eq .Active "dashboard"}} aria-current="page"{{end}}>Dashboard</a></li>
         <li><a href="/plans"{{if eq .Active "plans"}} aria-current="page"{{end}}>Fix plans{{if .Pending}} <span class="count" aria-label="{{.Pending}} pending">{{.Pending}}</span>{{end}}</a></li>
         <li><a href="/watch"{{if eq .Active "watch"}} aria-current="page"{{end}}>Watch</a></li>
-        <li><a href="/audit"{{if eq .Active "audit"}} aria-current="page"{{end}}>Audit log</a></li>
+        {{if .PasskeysOn}}<li><a href="/passkeys"{{if eq .Active "passkeys"}} aria-current="page"{{end}}>Passkeys</a></li>
+        {{end}}<li><a href="/audit"{{if eq .Active "audit"}} aria-current="page"{{end}}>Audit log</a></li>
       </ul>
     </nav>
   </div>
@@ -35,6 +36,7 @@
   <p>Gatecrasher reads and probes only within the configured scope. Nothing changes in Flagsmith until a person approves a plan.</p>
 </footer>
 <script src="/static/watch.js" defer></script>
+{{if .PasskeysOn}}<script src="/static/passkey.js" defer></script>{{end}}
 </body>
 </html>{{end}}
 

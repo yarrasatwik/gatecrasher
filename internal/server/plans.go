@@ -59,6 +59,10 @@ type planView struct {
 	// form; UnlockAfter is the review delay in seconds shown on the button.
 	Stamp       string
 	UnlockAfter int
+	// Passkey is true when this protected plan's actions need a passkey
+	// assertion; PasskeyNotice when a passkey could be registered but none is.
+	Passkey       bool
+	PasskeyNotice bool
 }
 
 type plansView struct {
@@ -116,10 +120,15 @@ func (s *Server) buildPlansView(filter string, errs map[string]string) plansView
 // still be approved, starts its review delay.
 func (s *Server) planCard(rec model.PlanRecord, refs map[string]findingRef, errMsg string) planView {
 	v := newPlanView(rec, refs, errMsg)
+	needPasskey := rec.Plan.Production && s.passkeyRequired()
 	if v.CanApprove && rec.Plan.Production {
 		v.Stamp = s.stamp(rec.Plan)
 		v.UnlockAfter = int(ProtectedApproveDelay / time.Second)
+	} else if needPasskey && (v.CanApply || v.CanRollback) {
+		v.Stamp = s.stamp(rec.Plan)
 	}
+	v.Passkey = needPasskey && v.Stamp != ""
+	v.PasskeyNotice = rec.Plan.Production && v.CanApprove && s.opts.Passkeys != nil && !needPasskey
 	return v
 }
 
@@ -304,8 +313,16 @@ func (s *Server) dispatch(ctx context.Context, r *http.Request, action string, r
 		if msg := s.checkDelay(rec, r.PostFormValue(stampField)); msg != "" {
 			return msg, ""
 		}
-		err = s.be.Approve(ctx, id, strings.TrimSpace(r.PostFormValue("typed_env")),
-			strings.TrimSpace(r.PostFormValue("typed_contaminate")), s.opts.Operator)
+		typedEnv, typedContam := strings.TrimSpace(r.PostFormValue("typed_env")), strings.TrimSpace(r.PostFormValue("typed_contaminate"))
+		if rec.Plan.Production && s.passkeyRequired() {
+			pk, msg := s.checkPasskey(r, action, rec)
+			if msg != "" {
+				return msg, ""
+			}
+			err = s.be.ApproveWithPasskey(ctx, id, typedEnv, typedContam, s.opts.Operator, pk.Label, pk.IDPrefix)
+		} else {
+			err = s.be.Approve(ctx, id, typedEnv, typedContam, s.opts.Operator)
+		}
 		ok = "approved"
 	case "reject":
 		if rec.State != model.PlanPending && rec.State != model.PlanApproved {
@@ -316,6 +333,11 @@ func (s *Server) dispatch(ctx context.Context, r *http.Request, action string, r
 		if rec.State != model.PlanApproved {
 			return stateMsg(rec, "applied"), ""
 		}
+		if rec.Plan.Production && s.passkeyRequired() {
+			if _, msg := s.checkPasskey(r, action, rec); msg != "" {
+				return msg, ""
+			}
+		}
 		err, ok = s.be.Apply(ctx, id), "applied"
 	case "verify":
 		if rec.State != model.PlanApplied && rec.State != model.PlanVerified {
@@ -325,6 +347,11 @@ func (s *Server) dispatch(ctx context.Context, r *http.Request, action string, r
 	case "rollback":
 		if rec.State != model.PlanApplied && rec.State != model.PlanVerified {
 			return stateMsg(rec, "rolled back"), ""
+		}
+		if rec.Plan.Production && s.passkeyRequired() {
+			if _, msg := s.checkPasskey(r, action, rec); msg != "" {
+				return msg, ""
+			}
 		}
 		err, ok = s.be.Rollback(ctx, id), "rolledback"
 	}

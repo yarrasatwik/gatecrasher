@@ -88,6 +88,10 @@ type Backend interface {
 	// to confirm a Production change; typedContaminate is the experiment
 	// confirmation text. The backend must re-validate both.
 	Approve(ctx context.Context, id, typedEnv, typedContaminate, by string) error
+	// ApproveWithPasskey is Approve for a request whose WebAuthn assertion
+	// the server has already verified; it records channel "web+passkey" and
+	// the credential's label and ID prefix.
+	ApproveWithPasskey(ctx context.Context, id, typedEnv, typedContaminate, by, passkeyLabel, passkeyID string) error
 	// Reject records a rejection.
 	Reject(ctx context.Context, id, by string) error
 	// Apply applies an approved plan.

@@ -186,6 +186,8 @@ input[type="text"], select {
 select { width: auto; max-width: 100%; }
 input[aria-invalid="true"] { border-color: var(--err); border-width: 2px; }
 .help { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+.passkey-status:empty { display: none; }
+.passkey-notice { margin-top: 10px; }
 .approve-form { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 4px; }
 
 /* Tables and code */
