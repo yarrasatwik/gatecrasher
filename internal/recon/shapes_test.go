@@ -89,19 +89,118 @@ func TestOutOfScopeChunkNeverFetched(t *testing.T) {
 	}
 }
 
-func TestChunksFollowedOnlyOneLevel(t *testing.T) {
-	f := newStub(t, map[string]string{
+// chain is a page whose script a.js imports b.js, which imports c.js, which
+// imports d.js. The key sits only in the last file given.
+func chain(keyIn string) map[string]string {
+	pages := map[string]string{
+		"":     page(`<script type="module" src="/a.js"></script>`),
+		"a.js": `import("./b.js");`,
+		"b.js": `import("./c.js");`,
+		"c.js": `import("./d.js");`,
+		"d.js": `var d = 1;`,
+	}
+	pages[keyIn] = `flagsmith.init({environmentID:"` + goodKey + `",api:"{{API}}"})`
+	return pages
+}
+
+func runChain(t *testing.T, pages map[string]string, depth int) (*stub, *Result, error) {
+	t.Helper()
+	f := newStub(t, pages)
+	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", ChunkDepth: depth})
+	return f, res, err
+}
+
+// Code-split apps often hide the key in a chunk imported by a chunk.
+func TestKeyInGrandchildChunkIsFoundByDefault(t *testing.T) {
+	pages := map[string]string{
 		"":     page(`<script type="module" src="/a.js"></script>`),
 		"a.js": `import("./b.js");`,
 		"b.js": `import("./c.js");`,
 		"c.js": `flagsmith.init({environmentID:"` + goodKey + `",api:"{{API}}"})`,
-	})
-	_, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/"})
-	if err == nil {
-		t.Fatal("key two levels deep should not be found")
 	}
+	_, res, err := runChain(t, pages, 0)
+	if err != nil {
+		t.Fatalf("key two chunk levels deep not found with the default depth: %v", err)
+	}
+	if res.Inventory.Key != goodKey || len(res.Inventory.KeySources) == 0 || !strings.HasPrefix(res.Inventory.KeySources[0], "c.js:") {
+		t.Fatalf("key=%q sources=%v", res.Inventory.Key, res.Inventory.KeySources)
+	}
+}
+
+func TestChunkDepthLimitIsRespectedAndNoted(t *testing.T) {
+	// depth 2 (the default): b.js and c.js are fetched, d.js is not.
+	f, res, err := runChain(t, chain("zz.js"), 2)
+	if err == nil {
+		t.Fatal("no key expected")
+	}
+	if f.hitCount("/b.js") != 1 || f.hitCount("/c.js") != 1 || f.hitCount("/d.js") != 0 {
+		t.Fatalf("b=%d c=%d d=%d", f.hitCount("/b.js"), f.hitCount("/c.js"), f.hitCount("/d.js"))
+	}
+	notes := strings.Join(res.Notes, "\n")
+	if !strings.Contains(notes, "chunk depth limit (2) reached") || !strings.Contains(notes, "recon.chunk_depth") {
+		t.Fatalf("no depth-limit note in: %s", notes)
+	}
+	// depth 1: only b.js.
+	f, res, _ = runChain(t, chain("zz.js"), 1)
 	if f.hitCount("/b.js") != 1 || f.hitCount("/c.js") != 0 {
-		t.Fatalf("b.js hits=%d c.js hits=%d", f.hitCount("/b.js"), f.hitCount("/c.js"))
+		t.Fatalf("depth 1: b=%d c=%d", f.hitCount("/b.js"), f.hitCount("/c.js"))
+	}
+	if !strings.Contains(strings.Join(res.Notes, "\n"), "chunk depth limit (1) reached") {
+		t.Fatalf("notes = %v", res.Notes)
+	}
+	// depth 3 reaches d.js; nothing is left to follow, so no limit note.
+	f, res, _ = runChain(t, chain("zz.js"), 3)
+	if f.hitCount("/d.js") != 1 {
+		t.Fatalf("depth 3: d=%d", f.hitCount("/d.js"))
+	}
+	if strings.Contains(strings.Join(res.Notes, "\n"), "chunk depth limit") {
+		t.Fatalf("unexpected limit note: %v", res.Notes)
+	}
+	// A depth above the maximum is capped at 3.
+	f, _, _ = runChain(t, chain("zz.js"), 9)
+	if f.hitCount("/d.js") != 1 {
+		t.Fatalf("depth 9 should behave as 3: d=%d", f.hitCount("/d.js"))
+	}
+}
+
+// An out-of-scope chunk two levels down is skipped, never requested.
+func TestOutOfScopeGrandchildChunkNeverFetched(t *testing.T) {
+	var evilHits atomic.Int32
+	evil := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		evilHits.Add(1)
+		_, _ = w.Write([]byte(`export const k = "` + badKey + `";`))
+	}))
+	t.Cleanup(evil.Close)
+	f := newStub(t, map[string]string{
+		"":     page(`<script type="module" src="/a.js"></script>`),
+		"a.js": `import("./b.js");`,
+		"b.js": `import("` + evil.URL + `/deep.js");import("./c.js");`,
+		"c.js": `var c = 1;`,
+	})
+	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", ChunkDepth: 3})
+	if err == nil {
+		t.Fatal("no key expected")
+	}
+	if n := evilHits.Load(); n != 0 {
+		t.Fatalf("out-of-scope server received %d requests", n)
+	}
+	if f.hitCount("/c.js") != 1 {
+		t.Fatalf("in-scope sibling c.js hits = %d, want 1", f.hitCount("/c.js"))
+	}
+	if !strings.Contains(strings.Join(res.Notes, "\n"), "skipped cross-origin chunk") {
+		t.Fatalf("notes = %v", res.Notes)
+	}
+}
+
+// Deeper chunks still count against max_scripts.
+func TestChunkDepthStaysWithinMaxScripts(t *testing.T) {
+	f := newStub(t, chain("zz.js"))
+	_, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", ChunkDepth: 3, MaxScripts: 3})
+	if err == nil {
+		t.Fatal("no key expected")
+	}
+	if f.hitCount("/c.js") != 1 || f.hitCount("/d.js") != 0 {
+		t.Fatalf("cap exceeded: c=%d d=%d", f.hitCount("/c.js"), f.hitCount("/d.js"))
 	}
 }
 

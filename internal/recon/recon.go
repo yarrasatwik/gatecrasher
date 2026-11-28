@@ -32,6 +32,10 @@ type ReconConfig struct {
 	// MaxScripts bounds how many scripts and chunks are fetched. Zero means
 	// DefaultMaxScripts (60); it comes from recon.max_scripts.
 	MaxScripts int
+	// ChunkDepth is how many levels of imported or preloaded chunks are
+	// followed from the page's scripts. Zero means DefaultChunkDepth (2);
+	// values above MaxChunkDepth (3) are capped. It comes from recon.chunk_depth.
+	ChunkDepth int
 	// SuppliedKeys are client keys the operator gave (GATECRASHER_CLIENT_KEYS,
 	// environment name to key). They are only tried when the page and its
 	// scripts yield no candidate, for apps whose key is not in a web bundle.
@@ -77,7 +81,7 @@ func Recon(ctx context.Context, c *httpx.Client, cfg ReconConfig) (*model.Public
 
 // Run is Recon with the extra detail (notes, candidates, key leaks).
 func Run(ctx context.Context, c *httpx.Client, cfg ReconConfig) (*Result, error) {
-	base, srcs, res, err := gather(ctx, c, cfg.TargetURL, cfg.MaxScripts)
+	base, srcs, res, err := gather(ctx, c, cfg.TargetURL, cfg.MaxScripts, cfg.ChunkDepth)
 	if err != nil {
 		return nil, err
 	}
@@ -109,8 +113,8 @@ func Run(ctx context.Context, c *httpx.Client, cfg ReconConfig) (*Result, error)
 }
 
 // gather fetches the page, its scripts, its JSON data blocks and, one level
-// deep, the chunks those scripts preload or import.
-func gather(ctx context.Context, c *httpx.Client, target string, maxScripts int) (*url.URL, []source, *Result, error) {
+// deep as ChunkDepth allows, the chunks those scripts preload or import.
+func gather(ctx context.Context, c *httpx.Client, target string, maxScripts, chunkDepth int) (*url.URL, []source, *Result, error) {
 	resp, err := c.Do(ctx, httpx.Request{URL: target})
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("fetch target: %w", err)
@@ -153,9 +157,9 @@ func gather(ctx context.Context, c *httpx.Client, target string, maxScripts int)
 			holders = append(holders, holder{url: u, text: s.text})
 		}
 	}
-	// One level deep: chunks referenced by the page's own scripts. Chunks
-	// found this way are scanned but not followed further.
-	srcs = append(srcs, f.followChunks(ctx, base, holders, &res.tried)...)
+	// Chunks referenced by the page's own scripts, and by those chunks in
+	// turn, up to chunkDepth levels (recon.chunk_depth).
+	srcs = append(srcs, f.followChunks(ctx, base, holders, chunkDepth, &res.tried)...)
 	res.Notes = append(res.Notes, f.finish()...)
 	return base, srcs, res, nil
 }
