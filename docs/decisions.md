@@ -81,6 +81,11 @@ decided and why.
   because Docker and VM clocks drift.
 - **`serve --watch` listens on `watch.listen`**, because that is where `watch.public_url` sends Flagsmith.
 
+- **The write key is encrypted at rest** (`gatecrasher writekey set`, scrypt + AES-256-GCM), so reading `.env` or the
+  state directory is not enough to write to Flagsmith. A person types the passphrase at `serve` start or in a
+  terminal command. It is not a hardware module: a process running as the same user after unlock could read
+  memory. Locked means writes are disabled, never an org-key fallback.
+
 ## Drafts, budgets and recon
 
 - **PR drafts carry a real diff.** The drafter receives up to four affected files from `app_repo` (≤ 400 lines and
