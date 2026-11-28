@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/fixes"
 	"github.com/yarrasatwik/gatecrasher/internal/flagsmith"
 	"github.com/yarrasatwik/gatecrasher/internal/model"
+	"github.com/yarrasatwik/gatecrasher/internal/passkey"
 	"github.com/yarrasatwik/gatecrasher/internal/redact"
 	"github.com/yarrasatwik/gatecrasher/internal/verify"
 )
@@ -89,9 +91,30 @@ func (a *App) prDraft(ctx context.Context) fixes.DraftDetailFunc {
 	}
 }
 
-// Approve records a human approval for one plan.
+// ErrPasskeyRequired is returned when a protected-environment plan is
+// approved by any route other than a passkey assertion in the web UI while
+// at least one passkey is registered.
+var ErrPasskeyRequired = errors.New("refusing: Production requires a passkey: approve in gatecrasher serve")
+
+// PasskeysRegistered reports whether any passkey is registered.
+func (a *App) PasskeysRegistered() bool { return passkey.Count(a.Cfg.StateDir) > 0 }
+
+// Approve records a human approval for one plan. When passkeys are
+// registered, a protected environment is approved only through
+// ApproveWithPasskey.
 func (a *App) Approve(id, by, channel, typedEnv, typedContaminate string) (*model.PlanRecord, error) {
+	if rec, err := a.Store.Get(id); err == nil && (rec.Plan.Production || a.Cfg.IsProtected(rec.Plan.Environment)) && a.PasskeysRegistered() {
+		return nil, ErrPasskeyRequired
+	}
 	return a.Store.Approve(id, by, channel, typedEnv, typedContaminate, time.Duration(a.Cfg.ApprovalTTLMinutes)*time.Minute)
+}
+
+// ApproveWithPasskey records a web approval backed by a verified passkey
+// assertion (channel web+passkey); the credential label and ID prefix are
+// kept on the approval and in the audit log.
+func (a *App) ApproveWithPasskey(id, by, typedEnv, typedContaminate, passkeyLabel, passkeyID string) (*model.PlanRecord, error) {
+	return a.Store.ApproveWithPasskey(id, by, fixes.ChannelWebPasskey, typedEnv, typedContaminate,
+		time.Duration(a.Cfg.ApprovalTTLMinutes)*time.Minute, passkeyLabel, passkeyID)
 }
 
 // Reject records a rejection.

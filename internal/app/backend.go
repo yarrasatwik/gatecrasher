@@ -108,6 +108,12 @@ func (b *Backend) Approve(ctx context.Context, id, typedEnv, typedContaminate, b
 	return err
 }
 
+// ApproveWithPasskey records a web approval backed by a passkey assertion.
+func (b *Backend) ApproveWithPasskey(ctx context.Context, id, typedEnv, typedContaminate, by, passkeyLabel, passkeyID string) error {
+	_, err := b.A.ApproveWithPasskey(id, by, typedEnv, typedContaminate, passkeyLabel, passkeyID)
+	return err
+}
+
 // Reject records a web rejection.
 func (b *Backend) Reject(ctx context.Context, id, by string) error {
 	_, err := b.A.Reject(id, by, "rejected in web UI")
