@@ -165,7 +165,7 @@ func (a *App) outside(ctx context.Context, r *model.Report, target string, cls m
 	say("recon", "fetching "+redact.String(target)+" and its scripts")
 	var res *recon.Result
 	err := tr.stage("recon", func() (err error) {
-		if res, err = recon.Run(ctx, a.HTTP, recon.ReconConfig{TargetURL: target, APIURL: a.Cfg.Flagsmith.APIURL, MaxScripts: a.Cfg.Recon.MaxScripts, SuppliedKeys: a.Cfg.ClientKeys}); err != nil {
+		if res, err = recon.Run(ctx, a.HTTP, recon.ReconConfig{TargetURL: target, APIURL: a.Cfg.Flagsmith.APIURL, MaxScripts: a.Cfg.Recon.MaxScripts, ChunkDepth: a.Cfg.Recon.ChunkDepth, SuppliedKeys: a.Cfg.ClientKeys}); err != nil {
 			return fmt.Errorf("recon: %w", err)
 		}
 		return nil

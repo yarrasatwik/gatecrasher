@@ -92,6 +92,10 @@ type Recon struct {
 	// MaxScripts bounds how many script resources one recon run fetches
 	// (page scripts plus the chunks they preload or import). Default 60.
 	MaxScripts int `yaml:"max_scripts"`
+	// ChunkDepth is how many levels of imported or preloaded chunks recon
+	// follows from the page's scripts (same origin, in scope, within
+	// MaxScripts). Default 2, maximum 3.
+	ChunkDepth int `yaml:"chunk_depth"`
 }
 
 // Watch configures the webhook receiver.
@@ -181,6 +185,9 @@ func (c *Config) Defaults() {
 	}
 	if c.Recon.MaxScripts <= 0 {
 		c.Recon.MaxScripts = 60
+	}
+	if c.Recon.ChunkDepth == 0 {
+		c.Recon.ChunkDepth = 2
 	}
 	if c.PropagationTimeoutS == 0 {
 		c.PropagationTimeoutS = 150
@@ -314,6 +321,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Probes.MaxRequests < 0 || c.Watch.MaxRequestsPerHour < 0 || c.Probes.ParitySamples < 0 {
 		return errors.New("probes.max_requests, probes.parity_samples and watch.max_requests_per_hour must not be negative")
+	}
+	if c.Recon.ChunkDepth < 1 || c.Recon.ChunkDepth > 3 {
+		return fmt.Errorf("recon.chunk_depth must be between 1 and 3, got %d", c.Recon.ChunkDepth)
 	}
 	u, err := url.Parse(c.Flagsmith.APIURL)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {

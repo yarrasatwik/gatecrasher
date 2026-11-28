@@ -74,6 +74,26 @@ func TestReconMaxScripts(t *testing.T) {
 	}
 }
 
+func TestReconChunkDepth(t *testing.T) {
+	base := "target_url: http://localhost:3030\nallowed_domains: [localhost]\nflagsmith:\n  allowed_api_hosts: [\"localhost:8000\"]\n"
+	c, err := Load(write(t, t.TempDir(), "g.yaml", base))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Recon.ChunkDepth != 2 {
+		t.Fatalf("default recon.chunk_depth = %d, want 2", c.Recon.ChunkDepth)
+	}
+	c, err = Load(write(t, t.TempDir(), "g.yaml", base+"recon:\n  chunk_depth: 3\n"))
+	if err != nil || c.Recon.ChunkDepth != 3 {
+		t.Fatalf("chunk_depth 3: %v, %+v", err, c.Recon)
+	}
+	for _, bad := range []string{"4", "-1"} {
+		if _, err := Load(write(t, t.TempDir(), "g.yaml", base+"recon:\n  chunk_depth: "+bad+"\n")); err == nil || !strings.Contains(err.Error(), "recon.chunk_depth") {
+			t.Fatalf("chunk_depth %s: err = %v, want rejection", bad, err)
+		}
+	}
+}
+
 func TestRejects(t *testing.T) {
 	cases := map[string]string{
 		"target out of scope": "target_url: http://evil.test\nallowed_domains: [localhost]\nflagsmith: {allowed_api_hosts: [\"localhost:8000\"]}\n",

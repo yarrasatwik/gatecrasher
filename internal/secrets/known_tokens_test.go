@@ -12,6 +12,8 @@ const (
 	discordHook = "https://discord.com/api/" + "webhooks/1098765432109876543/aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9fG1hJ3kL5mN7pQ9rS1tU3vW5x"
 	twilioSID   = "AC" + hex32
 	twilioTok   = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+	// Twilio API key secrets are 32 mixed-case alphanumerics, not hex.
+	twilioAlnum = "Qx7Rk2Lm9Zp4Tv8Nb3Wc6Yd1Ae5Fg0Hj"
 )
 
 // TestKnownTokenFormats: vendor token formats are SECRET wherever they appear.
@@ -26,6 +28,15 @@ func TestKnownTokenFormats(t *testing.T) {
 		{"openai_project", "s" + "k-proj-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2mN3oP4qR5sT_u-V6wX7yZ", "openai_key"},
 		{"anthropic_full", "s" + "k-ant-api03-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2mN3oP4qR5sT6uV7wX8yZ-AA", "anthropic_key"},
 		{"sendgrid", "S" + "G.Xk3j9QpLm2Zr8TvNb4Wc7Y.dAeF5gH6iJ1kL2mN3oP4qR5sT6uV7wX8yZ9aB0cD1eF", "sendgrid_key"},
+		{"discord_webhook_http", strings.Replace(discordHook, "https://", "http://", 1), "discord_webhook"},
+		{"discord_webhook_no_scheme", strings.TrimPrefix(discordHook, "https://"), "discord_webhook"},
+		{"discord_webhook_short_token", discordHook[:len(discordHook)-40], "discord_webhook"},
+		{"discord_webhook_query", discordHook + "?wait=true", "discord_webhook"},
+		{"discord_webhook_json_array", `{"hooks":["` + discordHook + `"]}`, "discord_webhook@$.hooks[0]"},
+		{"sendgrid_short_parts", "S" + "G.abcDEF123xyz4567.QRSTuvw98765432100", "sendgrid_key"},
+		{"sendgrid_json", `{"mail":{"key":"S` + `G.Xk3j9QpLm2Zr8TvNb4Wc7Y.dAeF5gH6iJ1kL2mN3oP4qR5sT6uV7wX8yZ9aB0cD1eF"}}`, "sendgrid_key@$.mail.key"},
+		{"twilio_api_key_alnum_secret", `{"sid":"SK` + hex32 + `","secret":"` + twilioAlnum + `"}`, "twilio_auth_token"},
+		{"twilio_api_key_text", "SK" + hex32 + ":" + twilioAlnum, "twilio_auth_token"},
 		{"google_oauth_secret", "GOC" + "SPX-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5g", "google_oauth_client_secret"},
 		{"npm", "np" + "m_Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2", "npm_token"},
 		{"twilio_auth_token", `{"accountSid":"` + twilioSID + `","authToken":"` + twilioTok + `"}`, "twilio_auth_token"},

@@ -49,11 +49,11 @@ var secretPatterns = []pattern{
 	// The URL itself is the credential for incoming webhooks: whoever holds
 	// it can post to the channel. The whole URL is the secret material.
 	{"slack_webhook", regexp.MustCompile(`(?i)https://hooks\.slack\.com/(?:services|triggers|workflows)/[A-Za-z0-9_/-]{20,}`)},
-	{"discord_webhook", regexp.MustCompile(`(?i)https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d{15,22}/[A-Za-z0-9_-]{40,}`)},
+	{"discord_webhook", regexp.MustCompile(`(?i)\b(?:https?://)?(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d{15,22}/[A-Za-z0-9_-]{20,}`)},
 	// OpenAI: sk-proj-/sk-svcacct-/sk-admin- keys and legacy sk-<48 alnum>.
 	// Hyphenated words (CSS classes, slugs) and short values never match.
 	{"openai_key", regexp.MustCompile(`\bsk-(?:(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{32,})`)},
-	{"sendgrid_key", regexp.MustCompile(`\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}`)},
+	{"sendgrid_key", regexp.MustCompile(`\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}`)},
 	{"google_oauth_client_secret", regexp.MustCompile(`\bGOCSPX-[A-Za-z0-9_-]{28}`)},
 	{"npm_token", regexp.MustCompile(`\bnpm_[A-Za-z0-9]{36}\b`)},
 	{"flagsmith_server_key", regexp.MustCompile(`\bser\.[A-Za-z0-9_-]{8,}`)},
@@ -82,9 +82,10 @@ var publicPatterns = []publicPattern{
 
 var (
 	twilioSIDRe = regexp.MustCompile(`\b(?:AC|SK)[0-9a-f]{32}\b`)
-	// A standalone 32-hex token; hex glued to an AC/SK prefix has no word
-	// boundary before it, so SIDs are never matched.
-	twilioSecretRe = regexp.MustCompile(`\b[0-9a-f]{32}\b`)
+	// A standalone 32-character token: the auth token is hex, an API key
+	// secret is mixed-case alphanumeric. A SID is 34 characters with no word
+	// boundary inside it, so SIDs are never matched.
+	twilioSecretRe = regexp.MustCompile(`\b[0-9A-Za-z]{32}\b`)
 )
 
 // recaptchaKeyRe matches reCAPTCHA keys. Site keys and secret keys share the
@@ -191,11 +192,27 @@ func scanTwilio(value any) []Signal {
 	}
 	var out []Signal
 	for _, l := range ls {
-		if m := twilioSecretRe.FindString(l.s); m != "" {
+		for _, m := range twilioSecretRe.FindAllString(l.s, -1) {
+			if !hasDigitAndLetter(m) {
+				continue // a 32-letter word or a 32-digit number is not a token
+			}
 			out = append(out, Signal{Kind: "twilio_auth_token", Category: model.CatSecret, Path: l.path, Confidence: 0.9, Secret: m})
+			break
 		}
 	}
 	return out
+}
+
+func hasDigitAndLetter(s string) bool {
+	var d, l bool
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			d = true
+		} else {
+			l = true
+		}
+	}
+	return d && l
 }
 
 func scanName(name string, value any) []Signal {
