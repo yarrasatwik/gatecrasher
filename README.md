@@ -151,7 +151,7 @@ Every endpoint was verified against a running Flagsmith before code relied on it
 | Whether a finding is real | **Deterministic code** — only a live probe or the engine can confirm it |
 | Severity | Deterministic rules; the AI only explains in plain English |
 | Any change to Flagsmith | **A human**, in the web UI or a real terminal, typing the environment name for Production |
-| Approving from a script, CI or a coding agent | **Refused** from scripts (curl), CI and agent terminal sessions: a protected change needs a real terminal or the Gatecrasher page in a browser, with the environment name and the last 4 characters of the plan hash typed in. An agent that drives a real browser is not stopped by this; a passkey approval is the next step. |
+| Approving from a script, CI or a coding agent | **Refused.** With a passkey registered, approving, applying or rolling back a Production plan needs the person's device PIN or fingerprint (WebAuthn), bound to that plan's hash; scripts, CI and agents cannot produce it. Without a passkey, protected changes still need a real terminal or the browser page, the environment name and the plan-hash suffix — which a script that fakes browser headers can get past, so register a passkey. |
 | Changing a flag under a running experiment | **A human**, typing `contaminate-experiment` |
 | Moving `setTrait` calls or secrets to your server | **A human** reviews the PR draft Gatecrasher writes |
 
@@ -281,6 +281,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 
 Each of these is proven by a test that failed before the fix:
 
+- **Passkeys for Production.** Run `gatecrasher serve`, open `http://localhost:8787/passkeys`, and register a passkey with the one-time code the server prints. From then on, approving, applying or rolling back a Production plan needs your device's PIN or fingerprint; each challenge is bound to the plan hash, single-use and expires in 2 minutes.
 - **Scripts, CI and agent terminals cannot approve.** Piped input, `--confirm` on Production, agent or CI sessions, and web requests without browser headers (plain curl) are refused; a script that forges those headers is not stopped by this check, which is why Production can require a passkey. Both the terminal and the web form require the environment name and the plan-hash suffix, and the web UI enforces a 3-second review.
 - **The write key stays out of agent processes.** Audits, `ci`, `watch` and the MCP server use a read key; only `gatecrasher serve` and a person at a real terminal load `GATECRASHER_WRITE_API_KEY`.
 - **No false CRITICALs** on public-by-design keys (Stripe publishable, Firebase web, Mapbox public, Sentry DSNs), commit hashes or UUIDs.
