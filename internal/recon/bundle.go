@@ -178,41 +178,101 @@ func sameOrigin(a, b *url.URL) bool {
 	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
 }
 
-// followChunks fetches the chunks that scripts reference, one level deep.
-// Each reference resolves against the script that holds it (or against the
-// page for inline code and Vite dependency maps). A chunk must be on the
-// origin of the page or of the script that references it, and in scope.
-func (f *fetcher) followChunks(ctx context.Context, base *url.URL, holders []holder, t *tried) []source {
+// Chunk depth: the page's own scripts and preloads are level 0; what they
+// reference is level 1, what those reference is level 2.
+const (
+	// DefaultChunkDepth is how many levels of chunk references recon follows
+	// when ReconConfig.ChunkDepth is not set (recon.chunk_depth).
+	DefaultChunkDepth = 2
+	// MaxChunkDepth caps recon.chunk_depth.
+	MaxChunkDepth = 3
+)
+
+// normalizeDepth maps an unset or out-of-range depth to a usable one.
+func normalizeDepth(d int) int {
+	switch {
+	case d <= 0:
+		return DefaultChunkDepth
+	case d > MaxChunkDepth:
+		return MaxChunkDepth
+	}
+	return d
+}
+
+// chunkURL resolves a reference found in h against the script that holds it
+// (or the page for inline code and Vite dependency maps). It returns false
+// for non-http(s) references.
+func chunkURL(base *url.URL, h holder, r chunkRef) (*url.URL, bool) {
+	from := h.url
+	if r.fromPage || from == nil {
+		from = base
+	}
+	ref, err := url.Parse(r.ref)
+	if err != nil {
+		return nil, false
+	}
+	u := from.ResolveReference(ref)
+	u.Fragment = ""
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, false
+	}
+	// A chunk must be on the origin of the page or of the script that
+	// references it.
+	return u, sameOrigin(u, base) || sameOrigin(u, from)
+}
+
+// followChunks fetches the chunks that scripts reference, up to depth levels
+// deep, within the fetcher's script cap. A chunk must be on the origin of the
+// page or of the script that references it, and in scope. When chunks found
+// at the last level reference further fetchable chunks, a note says so.
+func (f *fetcher) followChunks(ctx context.Context, base *url.URL, holders []holder, depth int, t *tried) []source {
+	depth = normalizeDepth(depth)
 	var out []source
-	for _, h := range holders {
-		for _, r := range chunkRefs(h.text) {
-			from := h.url
-			if r.fromPage || from == nil {
-				from = base
-			}
-			ref, err := url.Parse(r.ref)
-			if err != nil {
-				continue
-			}
-			u := from.ResolveReference(ref)
-			u.Fragment = ""
-			if u.Scheme != "http" && u.Scheme != "https" {
-				continue
-			}
-			if !sameOrigin(u, base) && !sameOrigin(u, from) {
-				if !f.seen[u.String()] {
-					f.seen[u.String()] = true
-					f.notes = append(f.notes, fmt.Sprintf("skipped cross-origin chunk %s%s: not on the page's origin", u.Host, redact.String(u.Path)))
+	frontier := holders
+	for level := 1; level <= depth && len(frontier) > 0; level++ {
+		var next []holder
+		for _, h := range frontier {
+			for _, r := range chunkRefs(h.text) {
+				u, sameSite := chunkURL(base, h, r)
+				if u == nil {
+					continue
 				}
-				continue
-			}
-			if s, ok := f.get(ctx, u, "chunk"); ok {
-				t.chunks++
-				out = append(out, s)
+				if !sameSite {
+					if !f.seen[u.String()] {
+						f.seen[u.String()] = true
+						f.notes = append(f.notes, fmt.Sprintf("skipped cross-origin chunk %s%s: not on the page's origin", u.Host, redact.String(u.Path)))
+					}
+					continue
+				}
+				if s, ok := f.get(ctx, u, "chunk"); ok {
+					t.chunks++
+					out = append(out, s)
+					next = append(next, holder{url: u, text: s.text})
+				}
 			}
 		}
+		frontier = next
+	}
+	if n := f.unfollowed(base, frontier); n > 0 {
+		f.notes = append(f.notes, fmt.Sprintf("chunk depth limit (%d) reached: %d further chunks referenced by the last chunks were not followed; raise recon.chunk_depth (max %d) to follow them", depth, n, MaxChunkDepth))
 	}
 	return out
+}
+
+// unfollowed counts the distinct, not yet requested, in-scope same-origin
+// chunks that holders reference.
+func (f *fetcher) unfollowed(base *url.URL, holders []holder) int {
+	pending := map[string]bool{}
+	for _, h := range holders {
+		for _, r := range chunkRefs(h.text) {
+			u, sameSite := chunkURL(base, h, r)
+			if u == nil || !sameSite || f.seen[u.String()] || f.c.Lock().Check(u) != nil {
+				continue
+			}
+			pending[u.String()] = true
+		}
+	}
+	return len(pending)
 }
 
 // holder is a script whose text may reference chunks.

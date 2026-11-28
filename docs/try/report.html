@@ -1,0 +1,715 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="htmx-config" content="{&quot;includeIndicatorStyles&quot;:false,&quot;allowEval&quot;:false,&quot;allowScriptTags&quot;:false,&quot;selfRequestsOnly&quot;:true}">
+<title>Report r-20261128-164821-dd149c - Gatecrasher</title>
+
+
+
+<style>/* Gatecrasher UI. Calm, high-contrast, no color-only meaning. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --text: #17202c;
+  --muted: #566274;
+  --border: #d9dfe8;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8f1ee;
+  --focus: #1d4ed8;
+  --ok: #166534;
+  --ok-bg: #e3f5e8;
+  --warn: #8a4b00;
+  --warn-bg: #fdf0d8;
+  --err: #a1261c;
+  --err-bg: #fde8e6;
+  --sev-critical: #a1261c;
+  --sev-critical-bg: #fde8e6;
+  --sev-high: #b43c00;
+  --sev-high-bg: #feeadb;
+  --sev-medium: #8a5b00;
+  --sev-medium-bg: #fcf1cf;
+  --sev-low: #1d4ed8;
+  --sev-low-bg: #e4ecfd;
+  --sev-info: #475467;
+  --sev-info-bg: #e9edf2;
+  --code-bg: #101826;
+  --code-text: #dbe4f0;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d121a;
+    --surface: #151c27;
+    --surface-2: #1c2431;
+    --text: #e7ecf3;
+    --muted: #9ba7b8;
+    --border: #28323f;
+    --accent: #2dd4bf;
+    --accent-ink: #04211d;
+    --accent-soft: #123a37;
+    --focus: #8ab4ff;
+    --ok: #7be0a0;
+    --ok-bg: #12301f;
+    --warn: #f6c36b;
+    --warn-bg: #3a2a0b;
+    --err: #ff9a91;
+    --err-bg: #3d1713;
+    --sev-critical: #ff9a91;
+    --sev-critical-bg: #3d1713;
+    --sev-high: #ffb88a;
+    --sev-high-bg: #3b2012;
+    --sev-medium: #f6d36b;
+    --sev-medium-bg: #36290a;
+    --sev-low: #9fbcff;
+    --sev-low-bg: #172545;
+    --sev-info: #b2bccb;
+    --sev-info-bg: #232c39;
+    --code-bg: #0a0f18;
+    --shadow: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.55 var(--font);
+}
+.wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+main.wrap { padding-top: 24px; padding-bottom: 48px; }
+main:focus { outline: none; }
+
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 28px 0 12px; }
+h3 { font-size: 1.05rem; line-height: 1.35; margin: 18px 0 8px; }
+h4 { font-size: 0.95rem; margin: 16px 0 6px; }
+.card h2, .card h3:first-child { margin-top: 0; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.lead { color: var(--muted); max-width: 70ch; margin-bottom: 20px; }
+.crumb { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+.empty { color: var(--muted); padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.err-text { color: var(--err); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--accent); color: var(--accent-ink);
+  padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+
+/* Header */
+.site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-top: 12px; padding-bottom: 12px; }
+.brand { color: var(--text); text-decoration: none; display: inline-flex; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark-mark { color: var(--text); flex: none; }
+.wordmark-text { font-weight: 750; font-size: 1.2rem; letter-spacing: -0.02em; }
+.wordmark-accent { color: var(--accent); }
+.nav { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.nav a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; min-height: 40px;
+  color: var(--muted); text-decoration: none; font-weight: 550;
+}
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.nav a[aria-current="page"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.count { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; font-size: 0.78rem; font-weight: 700; line-height: 1.5; }
+
+/* Cards, banners */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; box-shadow: var(--shadow); }
+.card-head { margin-bottom: 8px; }
+.card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.card-title h2, .card-title h3 { margin: 0; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 0.85rem; margin: 4px 0 0; overflow-wrap: anywhere; }
+.card-foot { margin: 12px 0 0; }
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 10px; margin: 0 0 16px; border: 1px solid transparent; }
+.banner > span:first-child { font-weight: 800; flex: none; }
+.banner-ok { background: var(--ok-bg); color: var(--ok); border-color: currentColor; }
+.banner-error { background: var(--err-bg); color: var(--err); border-color: currentColor; }
+.banner-warn { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.banner strong { color: inherit; }
+
+/* Badges, chips */
+.sev, .chip {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; border: 1px solid currentColor;
+}
+.chip { background: var(--surface-2); color: var(--text); font-weight: 600; letter-spacing: 0; border-color: var(--border); }
+.chip-quiet { color: var(--muted); font-weight: 500; }
+.chip-warn { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.chip-prod { background: var(--err-bg); color: var(--err); border-color: currentColor; font-weight: 800; letter-spacing: 0.05em; }
+.sev-critical { background: var(--sev-critical-bg); color: var(--sev-critical); }
+.sev-high { background: var(--sev-high-bg); color: var(--sev-high); }
+.sev-medium { background: var(--sev-medium-bg); color: var(--sev-medium); }
+.sev-low { background: var(--sev-low-bg); color: var(--sev-low); }
+.sev-info { background: var(--sev-info-bg); color: var(--sev-info); }
+.status-exploitable { background: var(--err-bg); color: var(--err); border-color: currentColor; }
+.status-needs_review { background: var(--surface-2); color: var(--muted); border-color: currentColor; }
+.status-hidden { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.status-blocked { background: var(--ok-bg); color: var(--ok); border-color: currentColor; }
+.status-unknown { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.state-chip { text-transform: capitalize; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.finding { border-left-width: 5px; }
+.border-critical { border-left-color: var(--sev-critical); }
+.border-high { border-left-color: var(--sev-high); }
+.border-medium { border-left-color: var(--sev-medium); }
+.border-low { border-left-color: var(--sev-low); }
+.border-info { border-left-color: var(--sev-info); }
+.explain { background: var(--surface-2); border-radius: 10px; padding: 12px 16px 2px; margin: 0 0 12px; }
+
+/* Buttons and forms */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 650; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+.btn-small { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.actions form { margin: 0; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.field { margin: 0 0 14px; max-width: 520px; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+.inline-form label { margin: 0; }
+input[type="text"], select {
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted); border-radius: 8px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+select { width: auto; max-width: 100%; }
+input[aria-invalid="true"] { border-color: var(--err); border-width: 2px; }
+.help { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+.approve-form { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 4px; }
+
+/* Tables and code */
+.table-wrap { overflow-x: auto; margin: 8px 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.table-wrap:focus-visible { outline-offset: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+caption { text-align: left; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+thead th { background: var(--surface-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody th { font-weight: 600; }
+code.before { background: var(--err-bg); color: var(--err); }
+code.after { background: var(--ok-bg); color: var(--ok); }
+.row-broken { outline: 2px solid var(--err); outline-offset: -2px; background: var(--err-bg); }
+pre.code {
+  background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 10px; overflow-x: auto;
+  margin: 8px 0 14px; line-height: 1.5; white-space: pre; tab-size: 2;
+}
+pre.code code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+.diff-cap { margin: 10px 0 0; font-size: 0.85rem; }
+pre.diff { font-size: 0.85rem; max-height: 70vh; overflow: auto; padding: 10px 0; }
+pre.diff code { display: block; min-width: max-content; }
+.dl { display: block; padding: 0 16px; }
+.d-add { background: var(--ok-bg); color: var(--ok); }
+.d-del { background: var(--err-bg); color: var(--err); }
+.d-hunk { color: var(--accent); background: var(--surface-2); }
+.d-file { font-weight: 700; }
+details { margin: 10px 0; }
+summary { cursor: pointer; font-weight: 600; padding: 6px 0; min-height: 32px; }
+.evidence { border-left: 3px solid var(--border); padding-left: 12px; margin: 8px 0; }
+
+/* Lists, facts, tiles */
+.plain { list-style: none; margin: 0 0 12px; padding: 0; }
+.plain li { margin: 6px 0; }
+.plain.inline { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.plain.inline a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.count-num { font-weight: 700; }
+.notes, .impact { padding-left: 20px; }
+.impact { list-style: none; padding: 0; }
+.impact li { margin: 10px 0; }
+.facts { margin: 0; display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.facts dt { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 0 0 8px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+.tile-link:hover { border-color: var(--accent); }
+.tile-num { font-size: 2.2rem; font-weight: 750; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+.tile-label { color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+.sev-summary { margin: 12px 0 8px; }
+.report-head .downloads { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Run progress, alerts */
+.run-panel { margin-top: 16px; }
+.run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ok-mark { color: var(--ok); font-weight: 800; }
+.log { list-style: none; margin: 8px 0 0; padding: 12px 14px; background: var(--code-bg); color: var(--code-text); border-radius: 10px; font: 0.82rem/1.6 var(--mono); max-height: 280px; overflow: auto; }
+.log time { color: #8da0b9; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.9s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.alerts { list-style: none; padding: 0; margin: 0; }
+.alert-item { border-left: 5px solid var(--sev-high); }
+.latency { font-size: 0.95rem; }
+.stream-status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.stream-status.is-live .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.filter-note { padding: 10px 14px; background: var(--surface-2); border-radius: 10px; }
+
+.site-footer { color: var(--muted); font-size: 0.85rem; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--border); }
+
+@media (max-width: 600px) {
+  body { font-size: 15.5px; }
+  h1 { font-size: 1.5rem; }
+  .card { padding: 16px; }
+  .btn { width: 100%; }
+  .btn-small { width: auto; }
+  .actions form { width: 100%; }
+  .nav a { padding: 8px 10px; }
+  .inline-form select { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+@media (forced-colors: active) {
+  .sev, .chip, .btn, .card { border: 1px solid CanvasText; }
+}
+</style></head>
+<body hx-headers="{&quot;X-CSRF-Token&quot;:&quot;62d01bdd621ea4793db24c2ba760366663f5741e9f9a65f003dc1092391a0488&quot;}"><div style="position:sticky;top:0;z-index:99;background:#0d9488;color:#fff;font:600 15px/1.4 Segoe UI,sans-serif;padding:10px 16px;text-align:center">Read-only replay of a recorded Gatecrasher run against a self-hosted Flagsmith lab · buttons are disabled · <a style="color:#fff;text-decoration:underline" href="https://github.com/yarrasatwik/gatecrasher">install it to run it on your own Flagsmith</a></div>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Gatecrasher home"><span class="wordmark"><svg class="wordmark-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><path d="M6 28V14C6 8.5 10.5 4 16 4s10 4.5 10 10v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path><path d="M16 4v8l-4 4 6 3-3 5" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="wordmark-text">Gate<span class="wordmark-accent">crasher</span></span></span></a>
+    <nav aria-label="Main">
+      <ul class="nav">
+        <li><a href="index.html" aria-current="page">Dashboard</a></li>
+        <li><a href="plans.html">Fix plans <span class="count" aria-label="3 pending">3</span></a></li>
+        <li><a href="index.html">Watch</a></li>
+        <li><a href="index.html">Audit log</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+
+
+<p class="crumb"><a href="index.html">Dashboard</a> / Report <code>r-20261128-164821-dd149c</code></p>
+<header class="report-head">
+  <h1>3 ways in · 17 findings</h1>
+  <p class="muted">A way in is a root cause that is exploitable now. One root cause can have several findings.</p>
+  <p class="muted"><code>http://localhost:3030</code> · Production · <time>2026-11-28 16:48:21 UTC</time> · AI: on (claude-sonnet-5-5 via Claude Code)</p>
+  <p class="downloads">Download: <a class="btn btn-small" href="full-report.html" download="">HTML</a> <a class="btn btn-small" href="https://github.com/yarrasatwik/gatecrasher/tree/main/examples/acme-shop" download="">JSON</a> <a class="btn btn-small" href="https://github.com/yarrasatwik/gatecrasher/tree/main/examples/acme-shop" download="">SARIF</a></p>
+  <form onsubmit="return false">
+    <input disabled type="hidden" name="csrf_token" value="">
+    <input disabled type="hidden" name="report_id" value="r-20261128-164821-dd149c">
+    <button disabled class="btn" type="submit">Build fix plans from this report</button>
+  </form>
+</header>
+
+<nav class="sev-summary" aria-label="Root causes"><ul class="plain">
+<li><a href="#rc-RC-A2E6FEBF"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> Browsers choose the identifier that unlocks internal_tools</a> <span class="chip chip-quiet">way in</span> <span class="count-num">1</span></li><li><a href="#rc-RC-D41DCAF8"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> Production lets clients set traits</a> <span class="chip chip-quiet">closed</span> <span class="count-num">4</span></li><li><a href="#rc-RC-C11B4554"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> payment_config is served to browsers and contains a live secret</a> <span class="chip chip-quiet">closed</span> <span class="count-num">2</span></li><li><a href="#rc-RC-D72363A6"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span> Browsers choose the identifier that decides their group in the pricing_page experiment</a> <span class="chip chip-quiet">way in</span> <span class="count-num">1</span></li><li><a href="#rc-RC-0D1B0E5B"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span> Production returns stored identity data to anyone holding the client key</a> <span class="chip chip-quiet">closed</span> <span class="count-num">4</span></li><li><a href="#rc-RC-1C4189EB"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> Browsers choose the identifier that decides early_access_ai</a> <span class="chip chip-quiet">way in</span> <span class="count-num">1</span></li><li><a href="#rc-RC-E570099E"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> internal_api_url is served to browsers and contains an internal URL</a> <span class="chip chip-quiet">closed</span> <span class="count-num">2</span></li><li><a href="#rc-RC-F2DE0CCF"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> project_nightjar_launch_2026_12_15 is served to browsers and contains an unreleased product name</a> <span class="chip chip-quiet">closed</span> <span class="count-num">2</span></li>
+</ul></nav>
+
+<section aria-labelledby="rc-RC-A2E6FEBF"><h2 id="rc-RC-A2E6FEBF">Browsers choose the identifier that unlocks internal_tools</h2>
+<p class="meta"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> <span class="chip">way in</span> 1 finding · root cause <code>RC-A2E6FEBF</code></p>
+<article class="card finding border-critical" id="f-GC-32B2A0B1" aria-labelledby="t-GC-32B2A0B1">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span><h3 id="t-GC-32B2A0B1">Choosing identifier a@acmeshop.dev unlocks internal_tools — this survives turning off client traits.</h3></div>
+    <p class="meta"><code>GC-32B2A0B1</code> · IDENTIFIER_FORGERY · Production · <code>internal_tools</code></p>
+  </header>
+  <p class="chips"><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span> <span class="chip">Confirmed</span> <span class="chip">HARMLESS</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The production flag service decides who gets internal_tools based on the identifier a visitor supplies. Any identifier matching the staff pattern, such as a@acmeshop.dev, flips internal_tools from off to on. The client key is enough to try it, and no trait or login is involved.</p>
+    <p><strong>Why it matters.</strong> The identifier is chosen by the caller and never verified, so turning off client traits does not close this gap.</p>
+    <p><strong>Business impact.</strong> Outsiders could reach staff-only tools and whatever data or actions they expose, in production.</p>
+    <p><strong>How to fix it.</strong> Stop granting access from a caller-supplied identifier. Decide staff access on the server after real authentication, or use a verified signed value, then retest.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>internal_tools</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-a@acmeshop.dev","traits":[],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (2)</summary><div class="evidence"><p class="meta">engine</p><p>Flagsmith's engine serves on instead of off for flag "internal_tools" to any identity whose identifier matches segment "staff_by_identifier", for example "a@acmeshop.dev". No trait is involved.</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-a@acmeshop.dev","traits":[],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-a@acmeshop.dev","traits":[],"flags":[{"id":2,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":4,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":6,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":8,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":3…</code></pre></div></details>
+  <ul class="notes"><li>Segment "staff_by_identifier" targets the identifier itself; the browser chooses its own identifier.</li><li>Choosing an identifier is not affected by the "Allow client SDKs to set user traits" setting: the segment tests the identifier itself, and the client still picks its own identifier after that setting is turned off.</li><li>Live probes use the transient identifier gc-probe-a@acmeshop.dev, which matches the same rule, so no real user's identity is touched.</li></ul>
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-6995c9d7)</a></p>
+</article></section><section aria-labelledby="rc-RC-D41DCAF8"><h2 id="rc-RC-D41DCAF8">Production lets clients set traits</h2>
+<p class="meta"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> <span class="chip">closed</span> 4 findings · root cause <code>RC-D41DCAF8</code></p>
+<article class="card finding border-critical" id="f-GC-70850605" aria-labelledby="t-GC-70850605">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span><h3 id="t-GC-70850605">Forging role=admin unlocks admin_panel (segment "admins")</h3></div>
+    <p class="meta"><code>GC-70850605</code> · TRAIT_FORGERY · Production · <code>admins</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">SECURITY_CONTROL</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The system decides who gets the admin panel based on a "role" value the user's own app sends. Our test sent role=admin from outside, and the production flag admin_panel switched from off to on. No password or login was needed.</p>
+    <p><strong>Why it matters.</strong> The app trusts a claim the user can make up themselves, so the admin check protects nothing.</p>
+    <p><strong>Business impact.</strong> Any customer or attacker could reach admin features, risking data exposure, unauthorized changes, and compliance or reputational damage.</p>
+    <p><strong>How to fix it.</strong> Stop deciding admin access from user-supplied values. Base it on server-verified identity, and enforce admin permissions on the server too.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  <h4>Forged traits that unlock it</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Trait</th><th scope="col">Value</th></tr></thead><tbody><tr><th scope="row"><code>role</code></th><td><code>admin</code></td></tr></tbody></table></div>
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>admin_panel</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-a7609204-0087-4c7f-b0a2-6476e1a9d6d2","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (4)</summary><div class="evidence"><p class="meta">engine</p><p>Flagsmith's engine serves on instead of off for flag "admin_panel" to an identity with trait/identifier role="admin" (segment "admins"; forgeable: yes).</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-a7609204-0087-4c7f-b0a2-6476e1a9d6d2","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-a7609204-0087-4c7f-b0a2-6476e1a9d6d2","traits":[{"id":null,"trait_key":"role","trait_value":"admin","transient":true}],"flags":[{"id":2,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":30,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":7,"enabled":true,"reason":"TARGETING_MATCH; segment=admins","variant":null},{"id":6,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":8,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"…</code></pre></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-65b9a852a40e53b758ec355867a51b31","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}'</code></pre><p>Transient SDK evaluation; raw response omitted to protect trait and flag values.</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-08aa2021dc661f0c39e857cbd3dd58e7","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}'</code></pre><p>Transient SDK evaluation; raw response omitted to protect trait and flag values.</p></div></details>
+  <ul class="notes"><li>experiment status unknown</li><li>1 larger trait combinations also unlock it; only the minimal input is reported.</li></ul>
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-critical" id="f-GC-1A45D85C" aria-labelledby="t-GC-1A45D85C">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span><h3 id="t-GC-1A45D85C">Forging email=a@acmeshop.dev unlocks staff_preview (segment "staff")</h3></div>
+    <p class="meta"><code>GC-1A45D85C</code> · TRAIT_FORGERY · Production · <code>staff</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">HARMLESS</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The app trusts an email address supplied by the visitor's own device. An outsider sent the staff email a@acmeshop.dev with no verification, and the system switched the staff_preview feature from off to on in Production.</p>
+    <p><strong>Why it matters.</strong> The staff segment is decided by unverified, user-supplied data, so anyone can claim to be staff.</p>
+    <p><strong>Business impact.</strong> Unreleased staff-only features could be exposed to the public, leaking product plans and possibly bypassing intended access controls.</p>
+    <p><strong>How to fix it.</strong> Decide staff membership on your server from verified identity, not client-sent traits. Remove email-based staff targeting from client-visible rules.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  <h4>Forged traits that unlock it</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Trait</th><th scope="col">Value</th></tr></thead><tbody><tr><th scope="row"><code>email</code></th><td><code>a@acmeshop.dev</code></td></tr></tbody></table></div>
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>staff_preview</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-10d2b266-c5fc-4a8b-a3a3-948be3308780","traits":[{"trait_key":"email","trait_value":"a@acmeshop.dev","transient":true}],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (2)</summary><div class="evidence"><p class="meta">engine</p><p>Flagsmith's engine serves on instead of off for flag "staff_preview" to an identity with trait/identifier email="a@acmeshop.dev" (segment "staff"; forgeable: yes).</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-10d2b266-c5fc-4a8b-a3a3-948be3308780","traits":[{"trait_key":"email","trait_value":"a@acmeshop.dev","transient":true}],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-10d2b266-c5fc-4a8b-a3a3-948be3308780","traits":[{"id":null,"trait_key":"email","trait_value":"a@acmeshop.dev","transient":true}],"flags":[{"id":2,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":4,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":31,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":8,"enabled":true,"reason":"TARGETING_MATCH; segment=staff","variant":null},{"id":8,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_valu…</code></pre></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-high" id="f-GC-688647D2" aria-labelledby="t-GC-688647D2">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span><h3 id="t-GC-688647D2">Forging plan=gold unlocks premium_export (segment "gold_plan")</h3></div>
+    <p class="meta"><code>GC-688647D2</code> · TRAIT_FORGERY · Production · <code>gold_plan</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">HARMLESS</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Using only the public client key, an outsider sent a request stating their plan was "gold". The system accepted this and switched the premium_export feature from off to on. No login or payment check was involved.</p>
+    <p><strong>Why it matters.</strong> The plan level is taken from information the user supplies, so it can't be trusted. Anyone can claim any plan.</p>
+    <p><strong>Business impact.</strong> Free or lower-tier users can use a paid feature without paying, which means lost upgrade revenue and weaker value for paying customers.</p>
+    <p><strong>How to fix it.</strong> Decide access to premium_export on the server using verified billing data, not user-supplied traits. Remove or restrict the gold_plan segment's reliance on client-provided values.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  <h4>Forged traits that unlock it</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Trait</th><th scope="col">Value</th></tr></thead><tbody><tr><th scope="row"><code>plan</code></th><td><code>gold</code></td></tr></tbody></table></div>
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>premium_export</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-3b0f91a3-30a3-43c4-9838-d8d4fe6cdefa","traits":[{"trait_key":"plan","trait_value":"gold","transient":true}],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (2)</summary><div class="evidence"><p class="meta">engine</p><p>Flagsmith's engine serves on instead of off for flag "premium_export" to an identity with trait/identifier plan="gold" (segment "gold_plan"; forgeable: yes).</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-3b0f91a3-30a3-43c4-9838-d8d4fe6cdefa","traits":[{"trait_key":"plan","trait_value":"gold","transient":true}],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-3b0f91a3-30a3-43c4-9838-d8d4fe6cdefa","traits":[{"id":null,"trait_key":"plan","trait_value":"gold","transient":true}],"flags":[{"id":29,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":6,"enabled":true,"reason":"TARGETING_MATCH; segment=gold_plan","variant":null},{"id":4,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":6,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":8,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null…</code></pre></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-medium" id="f-GC-A60CCA1A" aria-labelledby="t-GC-A60CCA1A">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-A60CCA1A">Production: "Allow client SDKs to set user traits" is ON</h3></div>
+    <p class="meta"><code>GC-A60CCA1A</code> · SETTING_CLIENT_TRAITS_ON · Production · <code>allow_client_traits</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The Production environment lets client apps set their own user traits. Anyone with the public client key, which is visible in the app, can claim any trait they like.</p>
+    <p><strong>Why it matters.</strong> Segments that decide who gets access by trait can be tricked. An outsider could label themselves as an admin or paying customer and be placed in that segment.</p>
+    <p><strong>Business impact.</strong> People could unlock gated or paid features, beta programs, or internal tools without authorization, causing lost revenue and possible exposure of restricted functionality.</p>
+    <p><strong>How to fix it.</strong> Turn off "Allow client SDKs to set user traits" in Production, and any other environment using trait-based segments for access control. Set traits from your trusted server instead.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">setting</p><p>Environment "Production": dashboard setting "Allow client SDKs to set user traits" is ON (allow_client_traits). Anyone holding the public client key can set their own traits, so any segment keyed on a trait can be forged. Turn this setting off for every environment that uses segments for access control.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article></section><section aria-labelledby="rc-RC-C11B4554"><h2 id="rc-RC-C11B4554">payment_config is served to browsers and contains a live secret</h2>
+<p class="meta"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span> <span class="chip">closed</span> 2 findings · root cause <code>RC-C11B4554</code></p>
+<article class="card finding border-critical" id="f-GC-8B6A1273" aria-labelledby="t-GC-8B6A1273">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-critical"><span aria-hidden="true">◆</span> CRITICAL</span><h3 id="t-GC-8B6A1273">Secret in a client-visible flag value: payment_config</h3></div>
+    <p class="meta"><code>GC-8B6A1273</code> · SECRET_IN_CLIENT_VALUE · Production · <code>payment_config</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">SECRET</span> <span class="chip chip-quiet">deterministic</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone holding the client-side environment key can request the flag list and read the payment_config flag in Production. It contains what looks like a live payment provider API secret, plus a webhook address.</p>
+    <p><strong>Why it matters.</strong> Client keys are meant to be visible in apps and browsers, so they are not private. Secrets stored in flag values are effectively public.</p>
+    <p><strong>Business impact.</strong> Attackers could use the key to act as your payment account, causing fraud, financial loss, customer data exposure, and emergency cleanup costs.</p>
+    <p><strong>How to fix it.</strong> Revoke and replace the exposed payment secret now, remove it from the flag, and store it in a server-side secrets manager.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>payment_config = {"provider":"acmepay","api_secret":"[SECRET len=42 prefix=acme…]","webhook":"ht… (126 bytes)</code></pre><p>secret detected in value at $.api_secret (acme_live_key)</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-a651a081)</a></p>
+</article><article class="card finding border-high" id="f-GC-0B5C5F67" aria-labelledby="t-GC-0B5C5F67">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span><h3 id="t-GC-0B5C5F67">Sensitive flag "payment_config" is not "Server-side only"</h3></div>
+    <p class="meta"><code>GC-0B5C5F67</code> · FLAG_NOT_SERVER_ONLY · Production · <code>payment_config</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">SECRET</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The production flag "payment_config" is classified as secret, but its "Server-side only" setting is off. Because of that, client SDKs, which run in users' browsers and apps, receive it.</p>
+    <p><strong>Why it matters.</strong> Anyone who uses the app can potentially read the flag's contents. Secret values should only ever be delivered to your own servers.</p>
+    <p><strong>Business impact.</strong> If the flag holds payment details or keys, outsiders could view or misuse them, risking fraud, compliance trouble, and customer trust. The evidence does not show what the value contains.</p>
+    <p><strong>How to fix it.</strong> Turn on "Server-side only" for payment_config in the production dashboard. Then check what it contains and rotate any real secrets it held.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">setting</p><p>Feature "payment_config" is classified SECRET but the dashboard setting "Server-side only" is off, so client SDKs receive it.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-a651a081)</a></p>
+</article></section><section aria-labelledby="rc-RC-D72363A6"><h2 id="rc-RC-D72363A6">Browsers choose the identifier that decides their group in the pricing_page experiment</h2>
+<p class="meta"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span> <span class="chip">way in</span> 1 finding · root cause <code>RC-D72363A6</code></p>
+<article class="card finding border-high" id="f-GC-DED120AC" aria-labelledby="t-GC-DED120AC">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span><h3 id="t-GC-DED120AC">Users can pick their own group in experiment "Pricing page price test" (pricing_page)</h3></div>
+    <p class="meta"><code>GC-DED120AC</code> · EXPERIMENT_RIGGING · Production · <code>pricing_page</code></p>
+  </header>
+  <p class="chips"><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span> <span class="chip">Confirmed</span> <span class="chip">HARMLESS</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone with the public client key can send any identifier they like and see which price variant it receives. By trying identifiers until they land in the low-price group, they can switch from price_high to price_low. Roughly half of the identifiers tried (50.5%) landed in the low-price group.</p>
+    <p><strong>Why it matters.</strong> The experiment assumes users are assigned randomly. Letting people pick their group breaks that and corrupts the test results.</p>
+    <p><strong>Business impact.</strong> Price-savvy visitors can get the cheaper price, reducing revenue, and the test data can no longer be trusted for pricing decisions.</p>
+    <p><strong>How to fix it.</strong> Assign experiment groups on the server from trusted user IDs, not client-supplied identifiers, and enforce the price on the server when charging.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>pricing_page</code></th><td><code>on: price_high</code></td><td><code>on: price_low</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-map-0","traits":[],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (3)</summary><div class="evidence"><p class="meta">engine</p><p>Variant spread over 1000 identifiers: map[price_high:489 price_low:511]</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-map-0","traits":[],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-map-0","traits":[],"flags":[{"id":2,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":4,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":6,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":8,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":33,"featur…</code></pre></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-5dedc56a56718a08e6a7b577a238f9df","traits":[],"transient":true}'</code></pre><p>Transient SDK evaluation; raw response omitted to protect trait and flag values.</p></div></details>
+  <ul class="notes"><li>identifier gc-probe-map-0 receives "price_low"</li><li>Business impact: any user can choose the variant they prefer (for example the cheaper price).</li><li>Data integrity: self-selected groups bias the results Flagsmith's Bayesian stats engine reports.</li><li>experiment status unknown</li></ul>
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-44408bad)</a></p>
+</article></section><section aria-labelledby="rc-RC-0D1B0E5B"><h2 id="rc-RC-0D1B0E5B">Production returns stored identity data to anyone holding the client key</h2>
+<p class="meta"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span> <span class="chip">closed</span> 4 findings · root cause <code>RC-0D1B0E5B</code></p>
+<article class="card finding border-high" id="f-GC-914405C1" aria-labelledby="t-GC-914405C1">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span><h3 id="t-GC-914405C1">Traits of ce***@acmeshop.dev are readable by anyone with the public client key</h3></div>
+    <p class="meta"><code>GC-914405C1</code> · IDENTITY_TRAIT_LEAK · Production · <code>ce***@acmeshop.dev</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">PII</span> <span class="chip chip-quiet">live-probe</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone holding the public client key can request a customer's stored traits by email address. The test showed 3 traits returned for one production identity; values were masked in the evidence.</p>
+    <p><strong>Why it matters.</strong> The public key is embedded in apps, so it is not secret. The "Hide sensitive data" setting is off, so personal data is served to outsiders.</p>
+    <p><strong>Business impact.</strong> Customer personal data could be harvested, risking privacy-law penalties, loss of customer trust, and breach notification costs.</p>
+    <p><strong>How to fix it.</strong> Turn on "Hide sensitive data" for the production environment, and review which traits are stored on identities.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (2)</summary><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>3 traits exposed; all values [MASKED]</code></pre></div><div class="evidence"><p class="meta">setting</p><p>Identity stores 3 trait(s); "Hide sensitive data" is off, so GET identities/?identifier= returns them. Trait values are not read by Gatecrasher.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-high" id="f-GC-1305BD20" aria-labelledby="t-GC-1305BD20">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-high"><span aria-hidden="true">▲</span> HIGH</span><h3 id="t-GC-1305BD20">Traits of qa***@acmeshop.dev are readable by anyone with the public client key</h3></div>
+    <p class="meta"><code>GC-1305BD20</code> · IDENTITY_TRAIT_LEAK · Production · <code>qa***@acmeshop.dev</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">PII</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone holding the public client key, which ships inside the app, can look up a user's stored profile traits by their identifier. We confirmed this in production for one test account; one trait was returned.</p>
+    <p><strong>Why it matters.</strong> The public key is meant to be visible, so it should never unlock personal data. Anyone could look up users.</p>
+    <p><strong>Business impact.</strong> Customer personal information could be harvested, creating privacy-law exposure, notification duties, and loss of customer trust.</p>
+    <p><strong>How to fix it.</strong> Stop returning identity traits to public client keys, or require server-side authentication. Then review which traits are stored.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>1 traits exposed; all values [MASKED]</code></pre></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-medium" id="f-GC-58B8A822" aria-labelledby="t-GC-58B8A822">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-58B8A822">Identity override on beta_dashboard is readable by anyone who knows the identifier</h3></div>
+    <p class="meta"><code>GC-58B8A822</code> · IDENTITY_OVERRIDE_LEAK · Production · <code>beta_dashboard</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">HARMLESS</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">admin-settings</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Someone who knows a user's identifier and the public client key can request that user's settings and see that their beta_dashboard flag differs from the default. The actual values are masked in the evidence.</p>
+    <p><strong>Why it matters.</strong> The 'Hide sensitive data' setting is off, so individual overrides are exposed rather than kept private.</p>
+    <p><strong>Business impact.</strong> Unreleased features and user targeting could be revealed to outsiders or competitors. Risk is modest, since it requires a known identifier.</p>
+    <p><strong>How to fix it.</strong> Turn on 'Hide sensitive data' for the Production environment so identity overrides are no longer served to clients.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>beta_dashboard</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (2)</summary><div class="evidence"><p class="meta">engine</p><p>Identity override present in the environment document while "Hide sensitive data" is off.</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/identities/?identifier=&lt;TEST_IDENTITY&gt;' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>Identity override differs from baseline; values [MASKED]</code></pre></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article><article class="card finding border-medium" id="f-GC-9FE52BC7" aria-labelledby="t-GC-9FE52BC7">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-9FE52BC7">Production: "Hide sensitive data" is OFF</h3></div>
+    <p class="meta"><code>GC-9FE52BC7</code> · SETTING_SENSITIVE_DATA_VISIBLE · Production · <code>hide_sensitive_data</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The "Hide sensitive data" setting is turned off in the Production environment. This means sensitive information tied to your feature flags is not masked in that environment.</p>
+    <p><strong>Why it matters.</strong> Without masking, flag-related data that should stay private may be visible to anyone who can reach it. The evidence confirms the setting is off, but does not show that anyone has actually viewed or taken data.</p>
+    <p><strong>Business impact.</strong> Customer or internal details could be exposed, raising privacy, compliance, and trust concerns if that data is seen by people who should not have it.</p>
+    <p><strong>How to fix it.</strong> Turn on "Hide sensitive data" in the Production environment's dashboard settings, then confirm it stays enabled.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">setting</p><p>Environment "Production": dashboard setting "Hide sensitive data" is OFF (hide_sensitive_data). Sensitive data is not hidden in this environment. Turn this setting on.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-8f239e2c)</a></p>
+</article></section><section aria-labelledby="rc-RC-1C4189EB"><h2 id="rc-RC-1C4189EB">Browsers choose the identifier that decides early_access_ai</h2>
+<p class="meta"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> <span class="chip">way in</span> 1 finding · root cause <code>RC-1C4189EB</code></p>
+<article class="card finding border-medium" id="f-GC-B626FA94" aria-labelledby="t-GC-B626FA94">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-B626FA94">Re-rolling the identifier unlocks early_access_ai (≈9% rollout, ~11 tries)</h3></div>
+    <p class="meta"><code>GC-B626FA94</code> · PERCENTAGE_REROLL · Production · <code>early_access_ai</code></p>
+  </header>
+  <p class="chips"><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span> <span class="chip">Confirmed</span> <span class="chip chip-quiet">flagsmith-engine</span> <span class="chip chip-quiet">live-probe</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The early_access_ai flag is meant for a small test group (about 9% of users). Anyone with the public client key can send made-up user identifiers and see which ones get the feature switched on. After roughly 11 tries, one succeeds.</p>
+    <p><strong>Why it matters.</strong> Access is decided by a user ID the caller chooses, so the test-group limit is not enforced against outsiders.</p>
+    <p><strong>Business impact.</strong> Unreleased AI functionality can be seen or used by people who were never invited, risking leaks, unsupported usage, and a spoiled staged rollout.</p>
+    <p><strong>How to fix it.</strong> Don't rely on client-chosen identifiers for gated access. Check eligibility on the server using trusted account data, and keep unreleased features off the client-facing environment.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  <h4>Flags that change</h4>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Flag</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><th scope="row"><code>early_access_ai</code></th><td><code>off</code></td><td><code>on</code></td></tr></tbody></table></div>
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-map-5","traits":[],"transient":true}'</code></pre>
+  <details open=""><summary>Evidence (3)</summary><div class="evidence"><p class="meta">engine</p><p>Flagsmith's engine serves on instead of off for flag "early_access_ai" to an identity with trait/identifier identifier="gc-probe-map-5" (segment "canary_10"; forgeable: yes).</p></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-map-5","traits":[],"transient":true}'</code></pre><pre class="code" tabindex="0"><code>HTTP 200 {"identifier":"gc-probe-map-5","traits":[],"flags":[{"id":2,"feature":{"id":1,"name":"premium_export","created_date":"2026-11-27T20:39:02.996158Z","description":"Paid feature gated on the plan trait (trait forgery).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":4,"feature":{"id":2,"name":"admin_panel","created_date":"2026-11-27T20:39:03.247648Z","description":"Admin UI gated on the role trait (privilege escalation).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":6,"feature":{"id":3,"name":"staff_preview","created_date":"2026-11-27T20:39:03.496434Z","description":"Staff-only preview gated on an email regex.","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":null,"enabled":false,"reason":"DEFAULT","variant":null},{"id":32,"feature":{"id":4,"name":"early_access_ai","created_date":"2026-11-27T20:39:03.731596Z","description":"10 percent canary rollout (identifier re-roll).","initial_value":null,"default_enabled":false,"type":"STANDARD"},"feature_state_value":null,"environment":2,"identity":null,"feature_segment":9,"enabled":true,"reason":"TARGETING_MATCH; segment=canary_10","variant…</code></pre></div><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-85063dafe146214097000f496552304d","traits":[],"transient":true}'</code></pre><p>Transient SDK evaluation; raw response omitted to protect trait and flag values.</p></div></details>
+  <ul class="notes"><li>Percentage-split segment "canary_10"; the browser chooses its own identifier.</li><li>experiment status unknown</li></ul>
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-780d3357)</a></p>
+</article></section><section aria-labelledby="rc-RC-E570099E"><h2 id="rc-RC-E570099E">internal_api_url is served to browsers and contains an internal URL</h2>
+<p class="meta"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> <span class="chip">closed</span> 2 findings · root cause <code>RC-E570099E</code></p>
+<article class="card finding border-medium" id="f-GC-63E8DE85" aria-labelledby="t-GC-63E8DE85">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-63E8DE85">Internal URL leaked to every browser: internal_api_url</h3></div>
+    <p class="meta"><code>GC-63E8DE85</code> · INTERNAL_URL_LEAK · Production · <code>internal_api_url</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">INTERNAL_URL</span> <span class="chip chip-quiet">deterministic</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone holding the client key shipped to browsers can request the flag list and read a flag named internal_api_url. Its value points to a private network address for an admin endpoint.</p>
+    <p><strong>Why it matters.</strong> It reveals where internal systems live and that an admin interface exists. That gives an attacker a map for further probing. The evidence does not show the address is reachable from outside.</p>
+    <p><strong>Business impact.</strong> Easier targeting of internal infrastructure, and a possible step toward a larger breach if other weaknesses exist. Production is affected.</p>
+    <p><strong>How to fix it.</strong> Remove internal_api_url from flags served to client keys and keep it in server-side configuration. Consider rotating or reviewing anything that relied on that address staying hidden.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>internal_api_url = http://10.0.3.7:8080/admin (26 bytes)</code></pre><p>internal url detected in value at $ (private_ip)</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-e7a06dac)</a></p>
+</article><article class="card finding border-low" id="f-GC-03878136" aria-labelledby="t-GC-03878136">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-low"><span aria-hidden="true">■</span> LOW</span><h3 id="t-GC-03878136">Sensitive flag "internal_api_url" is not "Server-side only"</h3></div>
+    <p class="meta"><code>GC-03878136</code> · FLAG_NOT_SERVER_ONLY · Production · <code>internal_api_url</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">INTERNAL_URL</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> The flag "internal_api_url" in Production is not set to "Server-side only", so client SDKs receive it. Anyone using the public app or SDK key could potentially read this value.</p>
+    <p><strong>Why it matters.</strong> The flag holds an internal URL that should stay private. Exposing it shows outsiders how your internal systems are named and laid out.</p>
+    <p><strong>Business impact.</strong> Attackers could use the address to probe internal services, making targeted attacks easier. The evidence shows exposure, not an actual breach.</p>
+    <p><strong>How to fix it.</strong> Turn on "Server-side only" for this flag in the Production dashboard so client SDKs no longer receive it. Then check other internal-URL flags.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">setting</p><p>Feature "internal_api_url" is classified INTERNAL_URL but the dashboard setting "Server-side only" is off, so client SDKs receive it.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-e7a06dac)</a></p>
+</article></section><section aria-labelledby="rc-RC-F2DE0CCF"><h2 id="rc-RC-F2DE0CCF">project_nightjar_launch_2026_12_15 is served to browsers and contains an unreleased product name</h2>
+<p class="meta"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span> <span class="chip">closed</span> 2 findings · root cause <code>RC-F2DE0CCF</code></p>
+<article class="card finding border-medium" id="f-GC-07590992" aria-labelledby="t-GC-07590992">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-medium"><span aria-hidden="true">●</span> MEDIUM</span><h3 id="t-GC-07590992">Unreleased product leaked through flag: project_nightjar_launch_2026_12_15</h3></div>
+    <p class="meta"><code>GC-07590992</code> · UNRELEASED_PRODUCT_LEAK · Production · <code>project_nightjar_launch_2026_12_15</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">UNRELEASED_PRODUCT</span> <span class="chip chip-quiet">deterministic</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> Anyone holding the client key used by your app can request the production flag list and see a flag named 'project_nightjar_launch_2026_12_15'. The name reveals an internal codename and a planned launch date of December 15, 2026. The flag's value was empty.</p>
+    <p><strong>Why it matters.</strong> Flag names are sent to every client, so unreleased plans are visible to anyone who looks. Only the name leaked, not product details.</p>
+    <p><strong>Business impact.</strong> Competitors, press, or investors could learn about the launch and its timing before you announce it, weakening your marketing plans and competitive position.</p>
+    <p><strong>How to fix it.</strong> Rename the flag to a neutral name with no codename or date, and keep launch-related flags out of client-visible environments until release.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  <h4>Reproduce it</h4><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre>
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">request</p><pre class="code" tabindex="0"><code>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'</code></pre><pre class="code" tabindex="0"><code>project_nightjar_launch_2026_12_15 =  (0 bytes)</code></pre><p>unreleased product detected in flag name (codename_launch)</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-ab69ce83)</a></p>
+</article><article class="card finding border-low" id="f-GC-64038665" aria-labelledby="t-GC-64038665">
+  <header class="card-head">
+    <div class="card-title"><span class="sev sev-low"><span aria-hidden="true">■</span> LOW</span><h3 id="t-GC-64038665">Sensitive flag "project_nightjar_launch_2026_12_15" is not "Server-side only"</h3></div>
+    <p class="meta"><code>GC-64038665</code> · FLAG_NOT_SERVER_ONLY · Production · <code>project_nightjar_launch_2026_12_15</code></p>
+  </header>
+  <p class="chips"><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span> <span class="chip">Confirmed</span> <span class="chip">UNRELEASED_PRODUCT</span> <span class="chip chip-quiet">admin-settings</span></p>
+  <div class="explain">
+    <p><strong>What happened.</strong> A flag named for an unreleased product is not set to "Server-side only" in Production, so client SDKs receive it. Anyone inspecting the app's flag data could see its name.</p>
+    <p><strong>Why it matters.</strong> The flag name reveals an internal project name and a planned launch date. The evidence shows exposure of the name, not other values.</p>
+    <p><strong>Business impact.</strong> Competitors or press could learn about the unannounced product and its timing before you announce it.</p>
+    <p><strong>How to fix it.</strong> Turn on "Server-side only" for this flag in Production. Consider renaming it to something non-descriptive.</p>
+    <p class="muted small">Explanation written by the AI (checked against a schema; severity is set by deterministic rules).</p>
+  </div>
+  
+  
+  
+  <details open=""><summary>Evidence (1)</summary><div class="evidence"><p class="meta">setting</p><p>Feature "project_nightjar_launch_2026_12_15" is classified UNRELEASED_PRODUCT but the dashboard setting "Server-side only" is off, so client SDKs receive it.</p></div></details>
+  
+  <p class="card-foot"><a href="plans.html">View the fix plan (plan-ab69ce83)</a></p>
+</article></section>
+
+
+
+
+
+<section aria-labelledby="settings-h"><h2 id="settings-h">Environment security settings</h2>
+<div class="table-wrap" role="region" aria-label="Environment security settings" tabindex="0"><table>
+<thead><tr><th scope="col">Environment</th><th scope="col">Client traits allowed</th><th scope="col">Hide sensitive data</th><th scope="col">v2 versioning</th><th scope="col">Server-only flags</th><th scope="col">Client-visible flags</th></tr></thead>
+<tbody><tr><th scope="row">Production</th><td>on</td><td>off</td><td>off</td><td>0</td><td>12</td></tr></tbody>
+</table></div></section>
+
+<section aria-labelledby="reach-h"><h2 id="reach-h">Reachability map</h2>
+<p class="muted">Flag states an outsider can reach, computed with Flagsmith's own engine.</p>
+<div class="table-wrap" role="region" aria-label="Reachability map" tabindex="0"><table>
+<thead><tr><th scope="col">Environment</th><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Reachable</th><th scope="col">Segment</th><th scope="col">Forgeable</th><th scope="col">Forged traits</th></tr></thead>
+<tbody><tr><td>Production</td><th scope="row"><code>premium_export</code></th><td>off: <code></code></td><td>on: <code></code></td><td>gold_plan</td><td>yes (engine verified)</td><td><code>plan=gold</code> </td></tr><tr><td>Production</td><th scope="row"><code>admin_panel</code></th><td>off: <code></code></td><td>on: <code></code></td><td>admins</td><td>yes (engine verified)</td><td><code>role=admin</code> </td></tr><tr><td>Production</td><th scope="row"><code>staff_preview</code></th><td>off: <code></code></td><td>on: <code></code></td><td>staff</td><td>yes (engine verified)</td><td><code>email=a@acmeshop.dev</code> </td></tr><tr><td>Production</td><th scope="row"><code>early_access_ai</code></th><td>off: <code></code></td><td>on: <code></code></td><td>canary_10</td><td>yes (engine verified)</td><td></td></tr><tr><td>Production</td><th scope="row"><code>internal_tools</code></th><td>off: <code></code></td><td>on: <code></code></td><td>staff_by_identifier</td><td>yes (engine verified)</td><td></td></tr><tr><td>Production</td><th scope="row"><code>pricing_page</code></th><td>on: <code>price_high</code></td><td>on: <code>price_low</code></td><td></td><td>yes (engine verified)</td><td></td></tr></tbody>
+</table></div></section>
+
+<section aria-labelledby="ba-h"><h2 id="ba-h">Before and after</h2>
+<div class="table-wrap" role="region" aria-label="Before and after" tabindex="0"><table>
+<thead><tr><th scope="col">Finding</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Proof</th></tr></thead>
+<tbody><tr><th scope="row">Traits of qa***@acmeshop.dev are readable by anyone with the public client key <code>GC-1305BD20</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity returned 0 traits; values [MASKED]</td></tr><tr><th scope="row">Forging email=a@acmeshop.dev unlocks staff_preview (segment "staff") <code>GC-1A45D85C</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-verify-0","traits":[{"trait_key":"email","trait_value":"a@acmeshop.dev","transient":true}],"transient":true}' → staff_preview is off (exploited state on)</td></tr><tr><th scope="row">Identity override on beta_dashboard is readable by anyone who knows the identifier <code>GC-58B8A822</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity override checked; values [MASKED]</td></tr><tr><th scope="row">Forging plan=gold unlocks premium_export (segment "gold_plan") <code>GC-688647D2</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-verify-0","traits":[{"trait_key":"plan","trait_value":"gold","transient":true}],"transient":true}' → premium_export is off (exploited state on)</td></tr><tr><th scope="row">Forging role=admin unlocks admin_panel (segment "admins") <code>GC-70850605</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-65b9a852a40e53b758ec355867a51b31","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}' → admin_panel is off (exploited state on)</td></tr><tr><th scope="row">Traits of ce***@acmeshop.dev are readable by anyone with the public client key <code>GC-914405C1</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity returned 0 traits; values [MASKED]</td></tr><tr><th scope="row">Production: "Hide sensitive data" is OFF <code>GC-9FE52BC7</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>hide_sensitive_data=true</td></tr><tr><th scope="row">Production: "Allow client SDKs to set user traits" is ON <code>GC-A60CCA1A</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>allow_client_traits=false</td></tr><tr><th scope="row">Unreleased product leaked through flag: project_nightjar_launch_2026_12_15 <code>GC-07590992</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → project_nightjar_launch_2026_12_15 visible to client key: false</td></tr><tr><th scope="row">Sensitive flag "project_nightjar_launch_2026_12_15" is not "Server-side only" <code>GC-64038665</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → project_nightjar_launch_2026_12_15 visible to client key: false</td></tr><tr><th scope="row">Sensitive flag "payment_config" is not "Server-side only" <code>GC-0B5C5F67</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → payment_config visible to client key: false</td></tr><tr><th scope="row">Secret in a client-visible flag value: payment_config <code>GC-8B6A1273</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → payment_config visible to client key: false</td></tr><tr><th scope="row">Sensitive flag "internal_api_url" is not "Server-side only" <code>GC-03878136</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → internal_api_url visible to client key: false</td></tr><tr><th scope="row">Internal URL leaked to every browser: internal_api_url <code>GC-63E8DE85</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → internal_api_url visible to client key: false</td></tr></tbody>
+</table></div></section>
+
+<section aria-labelledby="method-h"><h2 id="method-h">Method and scope</h2>
+<dl class="facts">
+<div><dt>Scope lock</dt><dd><code class="chip">localhost:3030</code> <code class="chip">localhost:8000</code> </dd></div>
+<div><dt>Probes sent</dt><dd>1421</dd></div>
+<div><dt>Duration</dt><dd>203.5 s</dd></div>
+<div><dt>Engine parity</dt><dd>1000 of 1000 live results matched the engine</dd></div>
+<div><dt>Schema</dt><dd>1.0 · Gatecrasher dev</dd></div>
+</dl>
+<ul class="notes"><li>skipped out-of-scope script cdn.jsdelivr.net/npm/flagsmith@10.0.0/index.js: host not in allowed_domains</li><li>early_access_ai is behind a live percentage rollout, so real users already receive it: it is not reported as an unreleased product.</li></ul>
+</section>
+
+</main>
+<footer class="site-footer wrap">
+  <p>Gatecrasher reads and probes only within the configured scope. Nothing changes in Flagsmith until a person approves a plan.</p>
+</footer>
+
+
+</body></html>

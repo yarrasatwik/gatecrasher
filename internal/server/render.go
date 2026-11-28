@@ -20,7 +20,7 @@ var assets embed.FS
 
 // pageNames are the full pages; each is parsed together with the layout
 // and shared partials.
-var pageNames = []string{"dashboard", "report", "plans", "watch", "audit", "message"}
+var pageNames = []string{"dashboard", "report", "plans", "watch", "audit", "passkeys", "message"}
 
 // pageData is the data every full page receives.
 type pageData struct {
@@ -30,9 +30,11 @@ type pageData struct {
 	Notice  string
 	Error   string
 	Pending int
-	HTMXURL string
-	HTMXSRI string
-	Body    any
+	// PasskeysOn shows the Passkeys link in the navigation.
+	PasskeysOn bool
+	HTMXURL    string
+	HTMXSRI    string
+	Body       any
 }
 
 // notices maps the fixed ?ok= codes to messages, so a link can never put
@@ -171,6 +173,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, page string, sta
 		p.Notice = notices[r.URL.Query().Get("ok")]
 	}
 	p.Pending = s.pendingPlans()
+	p.PasskeysOn = s.opts.Passkeys != nil
 	var buf bytes.Buffer
 	if err := s.pages[page].ExecuteTemplate(&buf, "layout", p); err != nil {
 		s.log.Error("render page", "page", page, "err", redact.String(err.Error()))

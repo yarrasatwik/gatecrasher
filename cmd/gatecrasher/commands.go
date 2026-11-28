@@ -45,29 +45,57 @@ func load(c *common) (*app.App, error) { return build(c, config.Load) }
 
 // loadForWrites builds the App with the write key. Only `serve` and
 // loadWriter call it.
-func loadForWrites(c *common) (*app.App, error) { return build(c, config.LoadForWrites) }
+func loadForWrites(c *common) (*app.App, error) { return loadWithWriteKey(c, newGate()) }
+
+// loadWithWriteKey loads the config with the write key and, when an encrypted
+// key exists, asks for its passphrase (see resolveWriteKey).
+func loadWithWriteKey(c *common, g *gate) (*app.App, error) {
+	return build(c, func(path string) (*config.Config, error) {
+		cfg, err := config.LoadForWrites(path)
+		if err != nil {
+			return nil, err
+		}
+		resolveWriteKey(cfg, g, readSecret, os.Stderr)
+		return cfg, nil
+	})
+}
 
 // loadWriter is for interactive write commands (apply, rollback, fix-all):
 // the write key is loaded only for a person at a real terminal. In an agent
 // or CI session, or with piped input, writes use the org key as before.
 func loadWriter(c *common, g *gate) (*app.App, error) {
 	if g.channel() == "tty" {
-		return loadForWrites(c)
+		a, err := loadWithWriteKey(c, g)
+		if err != nil {
+			return nil, err
+		}
+		if a.Cfg.WritesDisabled {
+			return nil, errWritesLocked
+		}
+		return a, nil
 	}
 	return load(c)
 }
 
-func build(c *common, loadCfg func(string) (*config.Config, error)) (*app.App, error) {
-	path := c.config
-	if path == "" {
-		for _, p := range []string{"gatecrasher.yaml", "gatecrasher.yml", "gatecrasher.example.yaml"} {
-			if _, err := os.Stat(p); err == nil {
-				path = p
-				break
-			}
+// configPath is the config file named by --config, or the first default found.
+func configPath(c *common) string {
+	if c.config != "" {
+		return c.config
+	}
+	for _, p := range []string{"gatecrasher.yaml", "gatecrasher.yml", "gatecrasher.example.yaml"} {
+		if _, err := os.Stat(p); err == nil {
+			return p
 		}
 	}
-	cfg, err := loadCfg(path)
+	return ""
+}
+
+// loadConfigOnly loads the config without the write key and without building
+// the App (no network, no keys needed).
+func loadConfigOnly(c *common) (*config.Config, error) { return config.Load(configPath(c)) }
+
+func build(c *common, loadCfg func(string) (*config.Config, error)) (*app.App, error) {
+	cfg, err := loadCfg(configPath(c))
 	if err != nil {
 		return nil, err
 	}
@@ -522,6 +550,9 @@ func approve(ctx context.Context, args []string, g *gate) error {
 	}
 	typedEnv, typedContaminate := *confirm, *contaminate
 	if isProtected(a, pending.Plan) {
+		if err := passkeyRefusal(a, pending.Plan.Environment); err != nil {
+			return refused(a, g, *by, id, err)
+		}
 		if err := g.refusal(pending.Plan.Environment, *confirm != ""); err != nil {
 			return refused(a, g, *by, id, err)
 		}
@@ -545,6 +576,16 @@ func approve(ctx context.Context, args []string, g *gate) error {
 	fmt.Printf("  %s approved by %s until %s (hash %s…)\n", bold(rec.Plan.ID), *by,
 		rec.Approval.ExpiresAt.Local().Format("15:04"), rec.Plan.Hash[:12])
 	return nil
+}
+
+// passkeyRefusal is the terminal's answer once a passkey is registered: a
+// protected environment is then approved in the web UI with the passkey, not
+// by typing in a terminal.
+func passkeyRefusal(a *app.App, env string) error {
+	if !a.PasskeysRegistered() {
+		return nil
+	}
+	return fmt.Errorf("refusing to approve a change to the protected environment %q: Production requires a passkey: approve in gatecrasher serve", env)
 }
 
 // isProtected reports whether a plan changes a protected environment:
@@ -691,6 +732,11 @@ func fixAll(ctx context.Context, args []string, g *gate) error {
 		printPlan(rec)
 		var typed string
 		if isProtected(a, rec.Plan) {
+			if err := passkeyRefusal(a, rec.Plan.Environment); err != nil {
+				gateErr = refused(a, g, currentUser(), rec.Plan.ID, err)
+				fmt.Println("    " + red(safe(err.Error())))
+				continue
+			}
 			if err := g.refusal(rec.Plan.Environment, false); err != nil {
 				gateErr = refused(a, g, currentUser(), rec.Plan.ID, err)
 				fmt.Println("    " + red(safe(err.Error())))

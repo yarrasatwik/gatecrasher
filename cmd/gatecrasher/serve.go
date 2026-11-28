@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"sync"
 	"time"
 
 	"github.com/yarrasatwik/gatecrasher/internal/app"
+	"github.com/yarrasatwik/gatecrasher/internal/audit"
 	"github.com/yarrasatwik/gatecrasher/internal/fixes"
+	"github.com/yarrasatwik/gatecrasher/internal/passkey"
 	"github.com/yarrasatwik/gatecrasher/internal/server"
 )
 
@@ -28,15 +31,23 @@ func cmdServe(ctx context.Context, args []string) error {
 	if note := keySplitNote(a); note != "" {
 		fmt.Fprintln(os.Stderr, note)
 	}
+	if note := plainKeyNote(a.Cfg); note != "" {
+		fmt.Fprintln(os.Stderr, note)
+	}
+	pk, ui, err := startPasskeys(a, *addr)
+	if err != nil {
+		return err
+	}
 	opts := server.Options{
-		Backend: &app.Backend{A: a, Audit: app.AuditOptions{Outside: true, Inside: a.InsideView(), ParitySamples: a.Cfg.ParitySamples(), Explain: true}},
-		Addr:    *addr,
+		Passkeys: pk,
+		Backend:  &app.Backend{A: a, Audit: app.AuditOptions{Outside: true, Inside: a.InsideView(), ParitySamples: a.Cfg.ParitySamples(), Explain: true}},
+		Addr:     *addr,
 		// Web approvals are recorded under the OS account running the server.
 		Operator: fixes.OSUser(),
 		Files:    http.StripPrefix("/files/", http.FileServer(http.Dir(a.ReportDir()))),
 	}
 	if *withWatch {
-		w, err := a.StartWatch(ctx, a.Cfg.Watch.PublicURL, "http://"+*addr)
+		w, err := a.StartWatch(ctx, a.Cfg.Watch.PublicURL, ui)
 		if err != nil {
 			return err
 		}
@@ -71,11 +82,42 @@ func cmdServe(ctx context.Context, args []string) error {
 	return nil
 }
 
+// startPasskeys prepares passkey approval for protected environments and
+// returns the URL the UI must be opened at. WebAuthn needs a secure context
+// and an RP ID that is a domain name: http://localhost works, 127.0.0.1 does
+// not, so the UI is served (and 127.0.0.1 requests are redirected) there.
+// The listener itself still binds to addr.
+func startPasskeys(a *app.App, addr string) (*passkey.Manager, string, error) {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, "", fmt.Errorf("listen address %q: %w", addr, err)
+	}
+	origin := "http://localhost:" + port
+	m, err := passkey.New(passkey.Config{
+		Dir:    a.Cfg.StateDir,
+		Origin: origin,
+		Audit: func(actor string, action audit.Action, subject string, details map[string]any) error {
+			_, err := a.Log.Append(actor, action, subject, details)
+			return err
+		},
+		Announce: func(code string) {
+			fmt.Printf("%s   registration code: %s  (single use; type it at %s/passkeys)\n", green("passkey"), bold(code), origin)
+		},
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if n := m.Count(); n > 0 {
+		fmt.Fprintf(os.Stderr, "%s   %d registered: approving, applying and rolling back Production plans needs a passkey\n", green("passkey"), n)
+	}
+	return m, origin, nil
+}
+
 // keySplitNote is the one-line note `serve` prints when applies and
 // rollbacks use the same key as audits. It is empty when the keys are split
 // or no org key is configured at all.
 func keySplitNote(a *app.App) string {
-	if a.KeysSplit() || !a.InsideView() {
+	if a.KeysSplit() || !a.InsideView() || a.Cfg.WritesDisabled {
 		return ""
 	}
 	return yellow("note") + "      GATECRASHER_WRITE_API_KEY is not set, so applies and rollbacks use GATECRASHER_ORG_API_KEY: the keys are not split."

@@ -19,6 +19,9 @@ const (
 	ChannelTTY = "tty"
 	// ChannelWeb is the web UI.
 	ChannelWeb = "web"
+	// ChannelWebPasskey is the web UI with a passkey assertion (WebAuthn,
+	// user verification required) bound to this plan.
+	ChannelWebPasskey = "web+passkey"
 	// ChannelCLI is a non-interactive command (flags, pipes, scripts). The
 	// CLI never uses it for a protected environment.
 	ChannelCLI = "cli"
@@ -80,8 +83,8 @@ func approveAt(now time.Time, rec *model.PlanRecord, by, channel, typedEnv, type
 	if by == "" {
 		return fmt.Errorf("approval needs the name of the person approving")
 	}
-	if channel != ChannelTTY && channel != ChannelWeb && channel != ChannelCLI {
-		return fmt.Errorf("approval channel must be \"tty\", \"web\" or \"cli\", got %q", channel)
+	if channel != ChannelTTY && channel != ChannelWeb && channel != ChannelCLI && channel != ChannelWebPasskey {
+		return fmt.Errorf("approval channel must be \"tty\", \"web\", \"web+passkey\" or \"cli\", got %q", channel)
 	}
 	if p.Production && typedEnv != p.Environment {
 		return fmt.Errorf("%w (expected %q, got %q)", ErrConfirmEnvironment, p.Environment, typedEnv)

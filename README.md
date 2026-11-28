@@ -6,6 +6,8 @@
 
 **The AI red-team agent for Flagsmith.** Gatecrasher attacks your own Flagsmith setup the way an outsider would, maps every flag value a user can reach with Flagsmith's own evaluation engine, and — after a human approves — fixes each hole and attacks again to prove it is closed.
 
+**[▶ Try it in your browser — no Docker](https://yarrasatwik.github.io/gatecrasher/try/)**: a read-only replay of a recorded run (findings → fix plans with code diffs → EXPLOITABLE → BLOCKED).
+
 [![CI](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml/badge.svg)](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8?logo=go&logoColor=white)
@@ -149,7 +151,7 @@ Every endpoint was verified against a running Flagsmith before code relied on it
 | Whether a finding is real | **Deterministic code** — only a live probe or the engine can confirm it |
 | Severity | Deterministic rules; the AI only explains in plain English |
 | Any change to Flagsmith | **A human**, in the web UI or a real terminal, typing the environment name for Production |
-| Approving from a script, CI or a coding agent | **Refused** from scripts (curl), CI and agent terminal sessions: a protected change needs a real terminal or the Gatecrasher page in a browser, with the environment name and the last 4 characters of the plan hash typed in. An agent that drives a real browser is not stopped by this; a passkey approval is the next step. |
+| Approving from a script, CI or a coding agent | **Refused.** With a passkey registered, approving, applying or rolling back a Production plan needs the person's device PIN or fingerprint (WebAuthn), bound to that plan's hash; scripts, CI and agents cannot produce it. Without a passkey, protected changes still need a real terminal or the browser page, the environment name and the plan-hash suffix — which a script that fakes browser headers can get past, so register a passkey. |
 | Changing a flag under a running experiment | **A human**, typing `contaminate-experiment` |
 | Moving `setTrait` calls or secrets to your server | **A human** reviews the PR draft Gatecrasher writes |
 
@@ -220,7 +222,8 @@ Works with Flagsmith Cloud and self-hosted.
    - **Outside view:** none — Gatecrasher finds your public client key itself.
    - **Inside view:** `GATECRASHER_ORG_API_KEY` — a dedicated organisation key; read-only is enough for audits and CI.
    - **AI:** Claude classifies values, proposes attack ideas, explains findings and drafts PRs. Use `ANTHROPIC_API_KEY`, or set `ai: claude-code` to run through a signed-in Claude Code CLI (no API key; every tool disabled).
-   - **Writes (optional, recommended):** `GATECRASHER_WRITE_API_KEY` is used only to apply and roll back, and only `gatecrasher serve` and a person at a real terminal load it. If it is unset, writes use the org key and `serve` says so.
+   - **Writes (optional, recommended):** `GATECRASHER_WRITE_API_KEY` is used only to apply and roll back, and only `gatecrasher serve` and a person at a real terminal load it. If it is unset, writes use the org key and `serve` says so. Use a restricted, read-only key for `GATECRASHER_ORG_API_KEY` where your Flagsmith plan supports it: self-hosted open-source Flagsmith may only offer full organisation keys, so on such setups the split keeps the write key out of agent processes but the read key can still write.
+   - **Keep the write key encrypted:** `gatecrasher writekey set` (real terminal only) stores it in the state directory encrypted with your passphrase (scrypt + AES-256-GCM). `serve` and the terminal write commands ask for the passphrase and keep the key in memory only; press Enter to start `serve` read-only. A locked key never falls back to the org key.
 3. `gatecrasher audit` → `plan` → approve in `gatecrasher serve` (or `approve` in your own terminal) → `apply` → `verify`. `--confirm` works only for unprotected environments such as Development.
 4. Against Flagsmith Cloud, `gatecrasher audit --dry-run` shows the request estimate first; `--budget N` caps it (the `cloud` profile uses 200 parity and 100 re-roll samples).
 
@@ -270,7 +273,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 | Changes applied through the official Flagsmith CLI | **5 / 5**, all re-verified |
 | Fix live on the API | **1.2 s** for Server-side only (7.3 s at worst) · **5.4 s** for the client-traits setting (Gatecrasher waits for every API worker, then re-attacks) |
 | Watch alert after a dashboard change | **7.9 s** from the change to the alert in the web UI |
-| Full audit | **204 s** with Claude classifying and explaining every finding |
+| Full audit | **204 s** with Claude classifying and explaining every finding. Each Claude Code call starts a separate `claude -p` process (several seconds before the model answers); up to `ai.concurrency` (default 4) run at once. The lab profile also checks parity on 1000 identities instead of 200, about 800 more requests; use `--parity 200` for a faster run |
 | Claude vs deterministic classification | **92 %** agreement; Claude-only suggestions are listed for review, never counted |
 | Integration suite | 9 end-to-end scenarios against real Flagsmith on every PR (v1 and v2 environments) |
 
@@ -278,7 +281,8 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 
 Each of these is proven by a test that failed before the fix:
 
-- **Scripts, CI and agent terminals cannot approve.** Piped input, `--confirm` on Production, agent or CI sessions, and web requests without a browser origin (curl, scripts) are refused. Both the terminal and the web form require the environment name and the plan-hash suffix, and the web UI enforces a 3-second review.
+- **Passkeys for Production.** Run `gatecrasher serve`, open `http://localhost:8787/passkeys`, and register a passkey with the one-time code the server prints. From then on, approving, applying or rolling back a Production plan needs your device's PIN or fingerprint; each challenge is bound to the plan hash, single-use and expires in 2 minutes.
+- **Scripts, CI and agent terminals cannot approve.** Piped input, `--confirm` on Production, agent or CI sessions, and web requests without browser headers (plain curl) are refused; a script that forges those headers is not stopped by this check, which is why Production can require a passkey. Both the terminal and the web form require the environment name and the plan-hash suffix, and the web UI enforces a 3-second review.
 - **The write key stays out of agent processes.** Audits, `ci`, `watch` and the MCP server use a read key; only `gatecrasher serve` and a person at a real terminal load `GATECRASHER_WRITE_API_KEY`.
 - **No false CRITICALs** on public-by-design keys (Stripe publishable, Firebase web, Mapbox public, Sentry DSNs), commit hashes or UUIDs.
 - **Credentials in URLs are caught** (`postgres://user:password@…` and any other scheme) as CRITICAL, and so are Slack and Discord webhooks and OpenAI, Anthropic, SendGrid, Google OAuth, npm and Twilio tokens.

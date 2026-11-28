@@ -52,6 +52,11 @@ decided and why.
   same-origin `Origin` or `Sec-Fetch-Site: same-origin`. Every browser sends one; curl and scripts do not, so
   they are refused. A local program that forges these headers, or an agent that drives a real browser, is not stopped by
   this check; a passkey (WebAuthn) approval would close that and is the next step.
+- **Passkeys (WebAuthn) for protected environments.** Once a passkey is registered, approve, apply and rollback of a
+  protected plan in the web UI need an assertion with user verification; the challenge is bound to the action, plan ID,
+  plan hash and render time, single-use and valid for 2 minutes. The terminal refuses protected approvals then. The
+  UI is served at `http://localhost:<port>` because WebAuthn needs a domain RP ID, while still binding to 127.0.0.1.
+  The first passkey needs a one-time code printed by `serve`; register it yourself.
 - **Keys are split.** Audits, `ci`, `watch`, `plan`, `report`, parity and the MCP server load only the read key.
   `GATECRASHER_WRITE_API_KEY` is loaded only by `serve` and by the terminal paths that already require a person.
   Self-hosted Flagsmith may not offer restricted organisation keys; the split still keeps the write key out of
@@ -80,6 +85,11 @@ decided and why.
   events more than 10 minutes old are refused, and up to 1 minute of clock skew into the future is accepted
   because Docker and VM clocks drift.
 - **`serve --watch` listens on `watch.listen`**, because that is where `watch.public_url` sends Flagsmith.
+
+- **The write key is encrypted at rest** (`gatecrasher writekey set`, scrypt + AES-256-GCM), so reading `.env` or the
+  state directory is not enough to write to Flagsmith. A person types the passphrase at `serve` start or in a
+  terminal command. It is not a hardware module: a process running as the same user after unlock could read
+  memory. Locked means writes are disabled, never an org-key fallback.
 
 ## Drafts, budgets and recon
 

@@ -92,6 +92,10 @@ type Recon struct {
 	// MaxScripts bounds how many script resources one recon run fetches
 	// (page scripts plus the chunks they preload or import). Default 60.
 	MaxScripts int `yaml:"max_scripts"`
+	// ChunkDepth is how many levels of imported or preloaded chunks recon
+	// follows from the page's scripts (same origin, in scope, within
+	// MaxScripts). Default 2, maximum 3.
+	ChunkDepth int `yaml:"chunk_depth"`
 }
 
 // Watch configures the webhook receiver.
@@ -137,13 +141,20 @@ type Config struct {
 	OrgAPIKey string `yaml:"-"`
 	// WriteAPIKey is GATECRASHER_WRITE_API_KEY, used only to apply and roll
 	// back. It is empty unless the config was loaded with LoadForWrites.
-	WriteAPIKey   string            `yaml:"-"`
-	ServerKeys    map[string]string `yaml:"-"` // env name -> ser. key
-	ClientKeys    map[string]string `yaml:"-"` // env name -> client key (optional)
-	AnthropicKey  string            `yaml:"-"`
-	Model         string            `yaml:"-"`
-	WebhookSecret string            `yaml:"-"`
-	SlackWebhook  string            `yaml:"-"`
+	WriteAPIKey string `yaml:"-"`
+	// WriteKeyInDotEnv is true when .env defines GATECRASHER_WRITE_API_KEY in
+	// plain text. Only set by LoadForWrites.
+	WriteKeyInDotEnv bool `yaml:"-"`
+	// WritesDisabled is set when an encrypted write key exists but was not
+	// unlocked. Applies and rollbacks are then refused, not sent with the
+	// org key.
+	WritesDisabled bool              `yaml:"-"`
+	ServerKeys     map[string]string `yaml:"-"` // env name -> ser. key
+	ClientKeys     map[string]string `yaml:"-"` // env name -> client key (optional)
+	AnthropicKey   string            `yaml:"-"`
+	Model          string            `yaml:"-"`
+	WebhookSecret  string            `yaml:"-"`
+	SlackWebhook   string            `yaml:"-"`
 
 	Path string `yaml:"-"`
 	lock *scope.Lock
@@ -174,6 +185,9 @@ func (c *Config) Defaults() {
 	}
 	if c.Recon.MaxScripts <= 0 {
 		c.Recon.MaxScripts = 60
+	}
+	if c.Recon.ChunkDepth == 0 {
+		c.Recon.ChunkDepth = 2
 	}
 	if c.PropagationTimeoutS == 0 {
 		c.PropagationTimeoutS = 150
@@ -247,7 +261,7 @@ func load(path string, withWriteKey bool) (*Config, error) {
 	if path != "" {
 		dir = filepath.Dir(path)
 	}
-	loadDotEnv(filepath.Join(dir, ".env"), withWriteKey)
+	c.WriteKeyInDotEnv = loadDotEnv(filepath.Join(dir, ".env"), withWriteKey)
 	c.fromEnv(withWriteKey)
 	c.Defaults()
 	if err := c.Validate(); err != nil {
@@ -307,6 +321,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Probes.MaxRequests < 0 || c.Watch.MaxRequestsPerHour < 0 || c.Probes.ParitySamples < 0 {
 		return errors.New("probes.max_requests, probes.parity_samples and watch.max_requests_per_hour must not be negative")
+	}
+	if c.Recon.ChunkDepth < 1 || c.Recon.ChunkDepth > 3 {
+		return fmt.Errorf("recon.chunk_depth must be between 1 and 3, got %d", c.Recon.ChunkDepth)
 	}
 	u, err := url.Parse(c.Flagsmith.APIURL)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
@@ -405,10 +422,11 @@ func (c *Config) PropagationTimeout() time.Duration {
 
 // loadDotEnv sets variables from a KEY=VALUE file without overriding
 // variables already present in the process environment.
-func loadDotEnv(path string, withWriteKey bool) {
+// It reports whether the file defines the write key (and withWriteKey is on).
+func loadDotEnv(path string, withWriteKey bool) (hasWriteKey bool) {
 	f, err := os.Open(path)
 	if err != nil {
-		return
+		return false
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
@@ -426,10 +444,14 @@ func loadDotEnv(path string, withWriteKey bool) {
 		if k == WriteKeyEnv && !withWriteKey {
 			continue // keep the write key out of processes that never write
 		}
+		if k == WriteKeyEnv && v != "" {
+			hasWriteKey = true
+		}
 		if _, exists := os.LookupEnv(k); !exists {
 			_ = os.Setenv(k, v)
 		}
 	}
+	return hasWriteKey
 }
 
 // Profiles tune how many probes an audit sends. "lab" is a local or private

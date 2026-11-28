@@ -41,13 +41,21 @@ const (
 	// ActionConfirmFinding records a human confirming, in the web UI, a
 	// finding that only the AI had suggested.
 	ActionConfirmFinding Action = "confirm-finding"
+	// ActionPasskeyRegister records a passkey being registered in the web UI.
+	ActionPasskeyRegister Action = "passkey-register"
+	// ActionPasskeyDelete records a passkey being removed.
+	ActionPasskeyDelete Action = "passkey-delete"
+	// ActionPasskeyUse records a passkey assertion accepted for a protected
+	// change (approve, apply or rollback of a Production plan).
+	ActionPasskeyUse Action = "passkey-use"
 )
 
 // Valid reports whether a is a known action.
 func (a Action) Valid() bool {
 	switch a {
 	case ActionPlan, ActionApprove, ActionReject, ActionApply, ActionVerify,
-		ActionRollback, ActionRefuse, ActionWatchAlert, ActionConfirmFinding:
+		ActionRollback, ActionRefuse, ActionWatchAlert, ActionConfirmFinding,
+		ActionPasskeyRegister, ActionPasskeyDelete, ActionPasskeyUse:
 		return true
 	}
 	return false

@@ -1,0 +1,884 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="htmx-config" content="{&quot;includeIndicatorStyles&quot;:false,&quot;allowEval&quot;:false,&quot;allowScriptTags&quot;:false,&quot;selfRequestsOnly&quot;:true}">
+<title>Fix plans - Gatecrasher</title>
+
+
+
+<style>/* Gatecrasher UI. Calm, high-contrast, no color-only meaning. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --text: #17202c;
+  --muted: #566274;
+  --border: #d9dfe8;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8f1ee;
+  --focus: #1d4ed8;
+  --ok: #166534;
+  --ok-bg: #e3f5e8;
+  --warn: #8a4b00;
+  --warn-bg: #fdf0d8;
+  --err: #a1261c;
+  --err-bg: #fde8e6;
+  --sev-critical: #a1261c;
+  --sev-critical-bg: #fde8e6;
+  --sev-high: #b43c00;
+  --sev-high-bg: #feeadb;
+  --sev-medium: #8a5b00;
+  --sev-medium-bg: #fcf1cf;
+  --sev-low: #1d4ed8;
+  --sev-low-bg: #e4ecfd;
+  --sev-info: #475467;
+  --sev-info-bg: #e9edf2;
+  --code-bg: #101826;
+  --code-text: #dbe4f0;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d121a;
+    --surface: #151c27;
+    --surface-2: #1c2431;
+    --text: #e7ecf3;
+    --muted: #9ba7b8;
+    --border: #28323f;
+    --accent: #2dd4bf;
+    --accent-ink: #04211d;
+    --accent-soft: #123a37;
+    --focus: #8ab4ff;
+    --ok: #7be0a0;
+    --ok-bg: #12301f;
+    --warn: #f6c36b;
+    --warn-bg: #3a2a0b;
+    --err: #ff9a91;
+    --err-bg: #3d1713;
+    --sev-critical: #ff9a91;
+    --sev-critical-bg: #3d1713;
+    --sev-high: #ffb88a;
+    --sev-high-bg: #3b2012;
+    --sev-medium: #f6d36b;
+    --sev-medium-bg: #36290a;
+    --sev-low: #9fbcff;
+    --sev-low-bg: #172545;
+    --sev-info: #b2bccb;
+    --sev-info-bg: #232c39;
+    --code-bg: #0a0f18;
+    --shadow: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.55 var(--font);
+}
+.wrap { width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+main.wrap { padding-top: 24px; padding-bottom: 48px; }
+main:focus { outline: none; }
+
+h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 1.25rem; line-height: 1.3; margin: 28px 0 12px; }
+h3 { font-size: 1.05rem; line-height: 1.35; margin: 18px 0 8px; }
+h4 { font-size: 0.95rem; margin: 16px 0 6px; }
+.card h2, .card h3:first-child { margin-top: 0; }
+p { margin: 0 0 12px; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+code, pre { font-family: var(--mono); font-size: 0.875em; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.lead { color: var(--muted); max-width: 70ch; margin-bottom: 20px; }
+.crumb { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+.empty { color: var(--muted); padding: 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.err-text { color: var(--err); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--accent); color: var(--accent-ink);
+  padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+
+/* Header */
+.site-header { background: var(--surface); border-bottom: 1px solid var(--border); }
+.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-top: 12px; padding-bottom: 12px; }
+.brand { color: var(--text); text-decoration: none; display: inline-flex; }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark-mark { color: var(--text); flex: none; }
+.wordmark-text { font-weight: 750; font-size: 1.2rem; letter-spacing: -0.02em; }
+.wordmark-accent { color: var(--accent); }
+.nav { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; }
+.nav a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; min-height: 40px;
+  color: var(--muted); text-decoration: none; font-weight: 550;
+}
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.nav a[aria-current="page"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.count { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; font-size: 0.78rem; font-weight: 700; line-height: 1.5; }
+
+/* Cards, banners */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin: 0 0 16px; box-shadow: var(--shadow); }
+.card-head { margin-bottom: 8px; }
+.card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.card-title h2, .card-title h3 { margin: 0; overflow-wrap: anywhere; }
+.meta { color: var(--muted); font-size: 0.85rem; margin: 4px 0 0; overflow-wrap: anywhere; }
+.card-foot { margin: 12px 0 0; }
+.banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 10px; margin: 0 0 16px; border: 1px solid transparent; }
+.banner > span:first-child { font-weight: 800; flex: none; }
+.banner-ok { background: var(--ok-bg); color: var(--ok); border-color: currentColor; }
+.banner-error { background: var(--err-bg); color: var(--err); border-color: currentColor; }
+.banner-warn { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.banner strong { color: inherit; }
+
+/* Badges, chips */
+.sev, .chip {
+  display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 10px;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; border: 1px solid currentColor;
+}
+.chip { background: var(--surface-2); color: var(--text); font-weight: 600; letter-spacing: 0; border-color: var(--border); }
+.chip-quiet { color: var(--muted); font-weight: 500; }
+.chip-warn { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.chip-prod { background: var(--err-bg); color: var(--err); border-color: currentColor; font-weight: 800; letter-spacing: 0.05em; }
+.sev-critical { background: var(--sev-critical-bg); color: var(--sev-critical); }
+.sev-high { background: var(--sev-high-bg); color: var(--sev-high); }
+.sev-medium { background: var(--sev-medium-bg); color: var(--sev-medium); }
+.sev-low { background: var(--sev-low-bg); color: var(--sev-low); }
+.sev-info { background: var(--sev-info-bg); color: var(--sev-info); }
+.status-exploitable { background: var(--err-bg); color: var(--err); border-color: currentColor; }
+.status-needs_review { background: var(--surface-2); color: var(--muted); border-color: currentColor; }
+.status-hidden { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.status-blocked { background: var(--ok-bg); color: var(--ok); border-color: currentColor; }
+.status-unknown { background: var(--warn-bg); color: var(--warn); border-color: currentColor; }
+.state-chip { text-transform: capitalize; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.finding { border-left-width: 5px; }
+.border-critical { border-left-color: var(--sev-critical); }
+.border-high { border-left-color: var(--sev-high); }
+.border-medium { border-left-color: var(--sev-medium); }
+.border-low { border-left-color: var(--sev-low); }
+.border-info { border-left-color: var(--sev-info); }
+.explain { background: var(--surface-2); border-radius: 10px; padding: 12px 16px 2px; margin: 0 0 12px; }
+
+/* Buttons and forms */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 650; cursor: pointer; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+.btn-small { min-height: 36px; padding: 4px 12px; font-size: 0.9rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.actions form { margin: 0; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.field { margin: 0 0 14px; max-width: 520px; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+.inline-form label { margin: 0; }
+input[type="text"], select {
+  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--muted); border-radius: 8px;
+  background: var(--surface); color: var(--text); font: inherit;
+}
+select { width: auto; max-width: 100%; }
+input[aria-invalid="true"] { border-color: var(--err); border-width: 2px; }
+.help { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+.approve-form { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 4px; }
+
+/* Tables and code */
+.table-wrap { overflow-x: auto; margin: 8px 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.table-wrap:focus-visible { outline-offset: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+caption { text-align: left; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+thead th { background: var(--surface-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody th { font-weight: 600; }
+code.before { background: var(--err-bg); color: var(--err); }
+code.after { background: var(--ok-bg); color: var(--ok); }
+.row-broken { outline: 2px solid var(--err); outline-offset: -2px; background: var(--err-bg); }
+pre.code {
+  background: var(--code-bg); color: var(--code-text); padding: 14px 16px; border-radius: 10px; overflow-x: auto;
+  margin: 8px 0 14px; line-height: 1.5; white-space: pre; tab-size: 2;
+}
+pre.code code { background: none; padding: 0; color: inherit; overflow-wrap: normal; }
+.diff-cap { margin: 10px 0 0; font-size: 0.85rem; }
+pre.diff { font-size: 0.85rem; max-height: 70vh; overflow: auto; padding: 10px 0; }
+pre.diff code { display: block; min-width: max-content; }
+.dl { display: block; padding: 0 16px; }
+.d-add { background: var(--ok-bg); color: var(--ok); }
+.d-del { background: var(--err-bg); color: var(--err); }
+.d-hunk { color: var(--accent); background: var(--surface-2); }
+.d-file { font-weight: 700; }
+details { margin: 10px 0; }
+summary { cursor: pointer; font-weight: 600; padding: 6px 0; min-height: 32px; }
+.evidence { border-left: 3px solid var(--border); padding-left: 12px; margin: 8px 0; }
+
+/* Lists, facts, tiles */
+.plain { list-style: none; margin: 0 0 12px; padding: 0; }
+.plain li { margin: 6px 0; }
+.plain.inline { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.plain.inline a { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.count-num { font-weight: 700; }
+.notes, .impact { padding-left: 20px; }
+.impact { list-style: none; padding: 0; }
+.impact li { margin: 10px 0; }
+.facts { margin: 0; display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.facts dt { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.facts dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 0 0 8px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; color: var(--text); text-decoration: none; box-shadow: var(--shadow); }
+.tile-link:hover { border-color: var(--accent); }
+.tile-num { font-size: 2.2rem; font-weight: 750; line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+.tile-label { color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+.sev-summary { margin: 12px 0 8px; }
+.report-head .downloads { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Run progress, alerts */
+.run-panel { margin-top: 16px; }
+.run-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ok-mark { color: var(--ok); font-weight: 800; }
+.log { list-style: none; margin: 8px 0 0; padding: 12px 14px; background: var(--code-bg); color: var(--code-text); border-radius: 10px; font: 0.82rem/1.6 var(--mono); max-height: 280px; overflow: auto; }
+.log time { color: #8da0b9; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 0.9s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.alerts { list-style: none; padding: 0; margin: 0; }
+.alert-item { border-left: 5px solid var(--sev-high); }
+.latency { font-size: 0.95rem; }
+.stream-status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.stream-status.is-live .dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); }
+.filter-note { padding: 10px 14px; background: var(--surface-2); border-radius: 10px; }
+
+.site-footer { color: var(--muted); font-size: 0.85rem; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--border); }
+
+@media (max-width: 600px) {
+  body { font-size: 15.5px; }
+  h1 { font-size: 1.5rem; }
+  .card { padding: 16px; }
+  .btn { width: 100%; }
+  .btn-small { width: auto; }
+  .actions form { width: 100%; }
+  .nav a { padding: 8px 10px; }
+  .inline-form select { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+@media (forced-colors: active) {
+  .sev, .chip, .btn, .card { border: 1px solid CanvasText; }
+}
+</style></head>
+<body hx-headers="{&quot;X-CSRF-Token&quot;:&quot;62d01bdd621ea4793db24c2ba760366663f5741e9f9a65f003dc1092391a0488&quot;}"><div style="position:sticky;top:0;z-index:99;background:#0d9488;color:#fff;font:600 15px/1.4 Segoe UI,sans-serif;padding:10px 16px;text-align:center">Read-only replay of a recorded Gatecrasher run against a self-hosted Flagsmith lab · buttons are disabled · <a style="color:#fff;text-decoration:underline" href="https://github.com/yarrasatwik/gatecrasher">install it to run it on your own Flagsmith</a></div>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Gatecrasher home"><span class="wordmark"><svg class="wordmark-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" focusable="false"><path d="M6 28V14C6 8.5 10.5 4 16 4s10 4.5 10 10v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path><path d="M16 4v8l-4 4 6 3-3 5" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="wordmark-text">Gate<span class="wordmark-accent">crasher</span></span></span></a>
+    <nav aria-label="Main">
+      <ul class="nav">
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="plans.html" aria-current="page">Fix plans <span class="count" aria-label="3 pending">3</span></a></li>
+        <li><a href="index.html">Watch</a></li>
+        <li><a href="index.html">Audit log</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+
+
+
+<h1>Fix plans</h1>
+<p class="lead">Every change to Flagsmith waits here for a person. Review what changes, why, and what could break, then approve, reject or roll back.</p>
+
+<section class="card" aria-labelledby="make-h">
+  <h2 id="make-h">Build plans from a report</h2>
+  
+  <form onsubmit="return false">
+    <input disabled type="hidden" name="csrf_token" value="">
+    <label for="report_id">Report</label>
+    <select disabled id="report_id" name="report_id"><option value="r-20261128-170317-c739c0">r-20261128-170317-c739c0 - 3 ways in · 3 findings (2026-11-28 17:03:17 UTC)</option><option value="r-20261128-164821-dd149c">r-20261128-164821-dd149c - 3 ways in · 17 findings (2026-11-28 16:48:21 UTC)</option></select>
+    <button disabled class="btn" type="submit">Build fix plans</button>
+  </form>
+  
+</section>
+
+
+
+
+<article class="card plan state-pending" id="plan-plan-44408bad" aria-labelledby="pt-plan-44408bad">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-44408bad">Assign identifiers on the server for <code>pricing_page</code> on Production</h2>
+      <span class="chip state-chip">pending</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-44408bad</code> · Production · <code>identifiers:pricing_page</code> · hash <code>0a4c2f5e707f</code> · created <time>2026-11-28 16:57:00 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-44408bad"><h3 id="chg-plan-44408bad">What changes</h3>
+  <div class="op">
+    <p><strong>Draft a pull request to assign Flagsmith identifiers on the server (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Assign visitor identifier on the server so users can't pick their experiment group
+
+## Problem
+
+The `pricing_page` price test buckets visitors by identifier. The identifier was generated in the browser (`crypto.randomUUID()`) and stored in a cookie that JavaScript could write. Anyone could change `acme_visitor` or re-roll it until they landed in `price_low`. The scan reproduced this: about half of arbitrary identifiers get `price_low`.
+
+## Fix
+
+- `main.go`: new `GET /api/session` endpoint. It reads the `acme_visitor` cookie and accepts it only if it matches the format the server issues (`visitor-` followed by 32 hex characters). Otherwise it generates a new identifier with `crypto/rand` and sets it as an `HttpOnly`, `SameSite=Lax` cookie, with `Secure` when served over TLS. It returns `{"identifier": ...}`.
+- `app.js`: `visitorId()` now fetches the identifier from `/api/session` instead of generating it and writing the cookie. The browser can no longer create or overwrite the identifier through `document.cookie`.
+
+Cookies set earlier by the browser don't match the new format, so those visitors get a new server-assigned identifier once and then keep it.
+
+## Limits (please read)
+
+- The identifier is still passed to the Flagsmith client SDK, and the client-side environment key is public by design. A determined user can still call the Flagsmith API directly with any identifier. This change stops casual tampering through the app's cookie but does not fully prevent it.
+- To close it completely, evaluate `pricing_page` on the server for the server-assigned identifier (using the server-side key) and send only the resulting price to the page. That is a larger change, so it is not part of this PR.
+- The `plan` trait is still set from the browser. That is a separate finding and is untouched here.
+
+## Testing
+
+- Load `/` with no cookies and confirm an `acme_visitor` cookie is set with the `HttpOnly` flag.
+- Confirm `document.cookie` does not show `acme_visitor`.
+- Reload and confirm the same identifier and variant are kept.
+- Send a request with a forged `acme_visitor` value and confirm `/api/session` replaces it.</code></pre><p class="muted diff-cap">Proposed change (a suggestion to review; Gatecrasher never applies it):</p><pre class="code diff" tabindex="0" aria-label="Proposed diff"><code><span class="dl d-file">--- a/app.js</span><span class="dl d-file">+++ b/app.js</span><span class="dl d-hunk">@@ -10,15 +10,11 @@</span><span class="dl d-ctx">   return hit ? decodeURIComponent(hit.split("=")[1]) : null;</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-del">-// Each visitor gets a random browser-generated ID kept in a cookie.</span><span class="dl d-del">-function visitorId() {</span><span class="dl d-del">-  let id = cookie("acme_visitor");</span><span class="dl d-del">-  if (!id) {</span><span class="dl d-del">-    id = "visitor-" + crypto.randomUUID();</span><span class="dl d-del">-    document.cookie = "acme_visitor=" + id + "; path=/; max-age=31536000; SameSite=Lax";</span><span class="dl d-del">-  }</span><span class="dl d-del">-  return id;</span><span class="dl d-del">-}</span><span class="dl d-add">+// The server assigns the visitor ID (HttpOnly cookie); the browser only reads it back.</span><span class="dl d-add">+async function visitorId() {</span><span class="dl d-add">+  const res = await fetch("/api/session", { credentials: "same-origin" });</span><span class="dl d-add">+  return (await res.json()).identifier;</span><span class="dl d-add">+}</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> function show(id, visible) {</span><span class="dl d-ctx">   document.getElementById(id).hidden = !visible;</span><span class="dl d-hunk">@@ -45,7 +41,7 @@</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> async function main() {</span><span class="dl d-del">-  const id = visitorId();</span><span class="dl d-add">+  const id = await visitorId();</span><span class="dl d-ctx">   document.getElementById("visitor").textContent = id;</span><span class="dl d-ctx">   const plan = cookie("acme_plan") || "free";</span><span class="dl d-ctx">   document.getElementById("plan").value = plan;</span><span class="dl d-file">--- a/main.go</span><span class="dl d-file">+++ b/main.go</span><span class="dl d-hunk">@@ -8,6 +8,8 @@</span><span class="dl d-ctx"> import (</span><span class="dl d-ctx"> 	"bufio"</span><span class="dl d-ctx"> 	"context"</span><span class="dl d-add">+	"crypto/rand"</span><span class="dl d-ctx"> 	"embed"</span><span class="dl d-add">+	"encoding/hex"</span><span class="dl d-ctx"> 	"encoding/json"</span><span class="dl d-ctx"> 	"errors"</span><span class="dl d-hunk">@@ -60,9 +62,49 @@</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /{$}", s.serveAsset("index.html", "text/html; charset=utf-8", false))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /app.js", s.serveAsset("app.js", "text/javascript; charset=utf-8", true))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /api/checkout-config", s.checkoutConfig)</span><span class="dl d-add">+	mux.HandleFunc("GET /api/session", s.session)</span><span class="dl d-ctx"> 	return mux</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-add">+// session returns the visitor identifier, assigning one server-side on the</span><span class="dl d-add">+// first visit. The identifier lives in an HttpOnly cookie, so the browser</span><span class="dl d-add">+// cannot choose or re-roll it by writing document.cookie.</span><span class="dl d-add">+func (s *shop) session(w http.ResponseWriter, r *http.Request) {</span><span class="dl d-add">+	id := ""</span><span class="dl d-add">+	if c, err := r.Cookie("acme_visitor"); err == nil &amp;&amp; validVisitorID(c.Value) {</span><span class="dl d-add">+		id = c.Value</span><span class="dl d-add">+	}</span><span class="dl d-add">+	if id == "" {</span><span class="dl d-add">+		buf := make([]byte, 16)</span><span class="dl d-add">+		if _, err := rand.Read(buf); err != nil {</span><span class="dl d-add">+			http.Error(w, "cannot assign visitor id", http.StatusInternalServerError)</span><span class="dl d-add">+			return</span><span class="dl d-add">+		}</span><span class="dl d-add">+		id = "visitor-" + hex.EncodeToString(buf)</span><span class="dl d-add">+		http.SetCookie(w, &amp;http.Cookie{</span><span class="dl d-add">+			Name:     "acme_visitor",</span><span class="dl d-add">+			Value:    id,</span><span class="dl d-add">+			Path:     "/",</span><span class="dl d-add">+			MaxAge:   31536000,</span><span class="dl d-add">+			HttpOnly: true,</span><span class="dl d-add">+			Secure:   r.TLS != nil,</span><span class="dl d-add">+			SameSite: http.SameSiteLaxMode,</span><span class="dl d-add">+		})</span><span class="dl d-add">+	}</span><span class="dl d-add">+	w.Header().Set("Cache-Control", "no-store")</span><span class="dl d-add">+	writeJSON(w, http.StatusOK, map[string]string{"identifier": id})</span><span class="dl d-add">+}</span><span class="dl d-add">+</span><span class="dl d-add">+// validVisitorID accepts only identifiers this server issued.</span><span class="dl d-add">+func validVisitorID(id string) bool {</span><span class="dl d-add">+	rest, ok := strings.CutPrefix(id, "visitor-")</span><span class="dl d-add">+	if !ok || len(rest) != 32 {</span><span class="dl d-add">+		return false</span><span class="dl d-add">+	}</span><span class="dl d-add">+	_, err := hex.DecodeString(rest)</span><span class="dl d-add">+	return err == nil</span><span class="dl d-add">+}</span><span class="dl d-add">+</span><span class="dl d-ctx"> // serveAsset serves an embedded file, optionally substituting the lab keys</span><span class="dl d-ctx"> // in place (one token per line, so line numbers never shift).</span><span class="dl d-ctx"> func (s *shop) serveAsset(name, contentType string, template bool) http.HandlerFunc {</span></code></pre></details>
+  </div><div class="op">
+    <p><strong>Re-rolling <code>pricing_page</code> closes only when identifiers are assigned on the server, or when the percentage rollout or variant split is removed. Marking the flag Server-side only hides it from client SDKs but does not stop re-rolling: a server that evaluates it for a browser-chosen identifier is still steered.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div><div class="op">
+    <p><strong>After the fix is live, restart the experiment so its results are not biased by forged or re-rolled assignments. Gatecrasher never stops or restarts experiments itself.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-44408bad"><h3 id="why-plan-44408bad">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-DED120AC">Users can pick their own group in experiment "Pricing page price test" (pricing_page)</a> <span class="muted"><code>GC-DED120AC</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-44408bad"><h3 id="brk-plan-44408bad">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  
+
+  
+  
+
+  
+
+  <p class="muted"><strong>Guidance only.</strong> This plan changes nothing in Flagsmith: review the drafts above and make the change in your code.</p>
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-44408bad">
+    
+    
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Reject</button></form>
+  </div>
+  
+</article>
+
+<article class="card plan state-pending" id="plan-plan-780d3357" aria-labelledby="pt-plan-780d3357">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-780d3357">Assign identifiers on the server for <code>early_access_ai</code> on Production</h2>
+      <span class="chip state-chip">pending</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-780d3357</code> · Production · <code>identifiers:early_access_ai</code> · hash <code>191bae5200bf</code> · created <time>2026-11-28 16:56:12 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-780d3357"><h3 id="chg-plan-780d3357">What changes</h3>
+  <div class="op">
+    <p><strong>Draft a pull request to assign Flagsmith identifiers on the server (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Assign the visitor identifier on the server (signed HttpOnly cookie)
+
+## Problem
+
+The storefront generated the Flagsmith identity in the browser (`crypto.randomUUID()` stored in a script-readable `acme_visitor` cookie). Anyone could discard or replace that value and get a new identity. Doing so repeatedly (about 11 tries at the observed ~9% hit rate) lands in the `canary_10` percentage segment and unlocks `early_access_ai`.
+
+## Change
+
+- **`main.go`**: new `GET /api/identity` endpoint. The server generates a random visitor ID and stores it in an `HttpOnly`, `SameSite=Lax` cookie signed with HMAC-SHA256. Cookies that are missing or whose signature does not verify (including the old browser-made `visitor-&lt;uuid&gt;` cookies) are replaced with a fresh server-generated ID. The HMAC key comes from `SHOP_COOKIE_SECRET`, or is random per process if unset.
+- **`app.js`**: `visitorId()` no longer generates or writes a cookie. It asks `/api/identity` for the identifier and passes it to `flagsmith.init`.
+
+## Notes and limits
+
+- Set `SHOP_COOKIE_SECRET` in production. Without it, restarting the process invalidates all cookies and reassigns every visitor, which also changes who falls into percentage rollouts.
+- The `Secure` cookie attribute is not set because the lab serves over plain HTTP. Add it when deploying behind HTTPS.
+- This stops the app's own client from choosing or forging the identity. It does not stop someone who deliberately drops cookies, since each new session gets a new server-assigned ID. It also does not stop direct calls to the Flagsmith identities endpoint with the public client key and an arbitrary identifier, as in the evidence curl. Fully closing that path needs the flag evaluation to go through the server (server-side key), or the rollout not to gate anything sensitive. `early_access_ai` should be treated as non-sensitive unless that is done.
+- The `plan` trait is unchanged and is covered by a separate finding.</code></pre><p class="muted diff-cap">Proposed change (a suggestion to review; Gatecrasher never applies it):</p><pre class="code diff" tabindex="0" aria-label="Proposed diff"><code><span class="dl d-file">--- a/main.go</span><span class="dl d-file">+++ b/main.go</span><span class="dl d-hunk">@@ -8,7 +8,11 @@</span><span class="dl d-ctx"> import (</span><span class="dl d-ctx"> 	"bufio"</span><span class="dl d-ctx"> 	"context"</span><span class="dl d-add">+	"crypto/hmac"</span><span class="dl d-add">+	"crypto/rand"</span><span class="dl d-add">+	"crypto/sha256"</span><span class="dl d-ctx"> 	"embed"</span><span class="dl d-add">+	"encoding/hex"</span><span class="dl d-ctx"> 	"encoding/json"</span><span class="dl d-ctx"> 	"errors"</span><span class="dl d-ctx"> 	"fmt"</span><span class="dl d-hunk">@@ -29,24 +33,32 @@</span><span class="dl d-ctx"> 	apiURL    string</span><span class="dl d-ctx"> 	clientKey string</span><span class="dl d-ctx"> 	serverKey string</span><span class="dl d-ctx"> 	http      *http.Client</span><span class="dl d-add">+	cookieKey []byte</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> func main() {</span><span class="dl d-ctx"> 	env := loadEnv()</span><span class="dl d-ctx"> 	apiURL := env["GATECRASHER_API_URL"]</span><span class="dl d-ctx"> 	if apiURL == "" {</span><span class="dl d-ctx"> 		apiURL = "http://localhost:8000/api/v1/"</span><span class="dl d-ctx"> 	}</span><span class="dl d-ctx"> 	s := &amp;shop{</span><span class="dl d-ctx"> 		apiURL:    strings.TrimRight(apiURL, "/") + "/",</span><span class="dl d-ctx"> 		clientKey: pair(env["GATECRASHER_CLIENT_KEYS"], "Production"),</span><span class="dl d-ctx"> 		serverKey: pair(env["GATECRASHER_SERVER_KEYS"], "Production"),</span><span class="dl d-ctx"> 		http:      &amp;http.Client{Timeout: 10 * time.Second},</span><span class="dl d-ctx"> 	}</span><span class="dl d-ctx"> 	if s.clientKey == "" || s.serverKey == "" {</span><span class="dl d-ctx"> 		log.Fatal("Production keys missing from .env: run `go run ./lab/seed` first")</span><span class="dl d-ctx"> 	}</span><span class="dl d-add">+	s.cookieKey = []byte(env["SHOP_COOKIE_SECRET"])</span><span class="dl d-add">+	if len(s.cookieKey) == 0 {</span><span class="dl d-add">+		s.cookieKey = make([]byte, 32)</span><span class="dl d-add">+		if _, err := rand.Read(s.cookieKey); err != nil {</span><span class="dl d-add">+			log.Fatal(err)</span><span class="dl d-add">+		}</span><span class="dl d-add">+	}</span><span class="dl d-ctx"> 	addr := ":3030"</span><span class="dl d-ctx"> 	if v := os.Getenv("SHOP_ADDR"); v != "" {</span><span class="dl d-ctx"> 		addr = v</span><span class="dl d-hunk">@@ -60,8 +72,40 @@</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /{$}", s.serveAsset("index.html", "text/html; charset=utf-8", false))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /app.js", s.serveAsset("app.js", "text/javascript; charset=utf-8", true))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /api/checkout-config", s.checkoutConfig)</span><span class="dl d-add">+	mux.HandleFunc("GET /api/identity", s.identity)</span><span class="dl d-ctx"> 	return mux</span><span class="dl d-ctx"> }</span><span class="dl d-add">+</span><span class="dl d-add">+// sign returns the hex HMAC of a visitor ID under the server's cookie key.</span><span class="dl d-add">+func (s *shop) sign(id string) string {</span><span class="dl d-add">+	m := hmac.New(sha256.New, s.cookieKey)</span><span class="dl d-add">+	m.Write([]byte(id))</span><span class="dl d-add">+	return hex.EncodeToString(m.Sum(nil))</span><span class="dl d-add">+}</span><span class="dl d-add">+</span><span class="dl d-add">+// identity returns the visitor's server-assigned identifier. The identifier</span><span class="dl d-add">+// lives in an HttpOnly, signed cookie, so the browser can neither choose nor</span><span class="dl d-add">+// forge it. A missing or invalid cookie gets a fresh server-generated one.</span><span class="dl d-add">+func (s *shop) identity(w http.ResponseWriter, r *http.Request) {</span><span class="dl d-add">+	w.Header().Set("Cache-Control", "no-store")</span><span class="dl d-add">+	if c, err := r.Cookie("acme_visitor"); err == nil {</span><span class="dl d-add">+		if id, sig, ok := strings.Cut(c.Value, "."); ok &amp;&amp; hmac.Equal([]byte(sig), []byte(s.sign(id))) {</span><span class="dl d-add">+			writeJSON(w, http.StatusOK, map[string]string{"identifier": id})</span><span class="dl d-add">+			return</span><span class="dl d-add">+		}</span><span class="dl d-add">+	}</span><span class="dl d-add">+	buf := make([]byte, 16)</span><span class="dl d-add">+	if _, err := rand.Read(buf); err != nil {</span><span class="dl d-add">+		http.Error(w, "identity unavailable", http.StatusInternalServerError)</span><span class="dl d-add">+		return</span><span class="dl d-add">+	}</span><span class="dl d-add">+	id := "visitor-" + hex.EncodeToString(buf)</span><span class="dl d-add">+	http.SetCookie(w, &amp;http.Cookie{</span><span class="dl d-add">+		Name: "acme_visitor", Value: id + "." + s.sign(id), Path: "/",</span><span class="dl d-add">+		MaxAge: 31536000, HttpOnly: true, SameSite: http.SameSiteLaxMode,</span><span class="dl d-add">+	})</span><span class="dl d-add">+	writeJSON(w, http.StatusOK, map[string]string{"identifier": id})</span><span class="dl d-add">+}</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> // serveAsset serves an embedded file, optionally substituting the lab keys</span><span class="dl d-ctx"> // in place (one token per line, so line numbers never shift).</span><span class="dl d-file">--- a/app.js</span><span class="dl d-file">+++ b/app.js</span><span class="dl d-hunk">@@ -10,15 +10,12 @@</span><span class="dl d-ctx">   return hit ? decodeURIComponent(hit.split("=")[1]) : null;</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-del">-// Each visitor gets a random browser-generated ID kept in a cookie.</span><span class="dl d-del">-function visitorId() {</span><span class="dl d-del">-  let id = cookie("acme_visitor");</span><span class="dl d-del">-  if (!id) {</span><span class="dl d-del">-    id = "visitor-" + crypto.randomUUID();</span><span class="dl d-del">-    document.cookie = "acme_visitor=" + id + "; path=/; max-age=31536000; SameSite=Lax";</span><span class="dl d-del">-  }</span><span class="dl d-del">-  return id;</span><span class="dl d-del">-}</span><span class="dl d-add">+// The server assigns the visitor ID and keeps it in an HttpOnly cookie.</span><span class="dl d-add">+async function visitorId() {</span><span class="dl d-add">+  const res = await fetch("/api/identity", { credentials: "same-origin" });</span><span class="dl d-add">+  if (!res.ok) throw new Error("could not get visitor identity");</span><span class="dl d-add">+  return (await res.json()).identifier;</span><span class="dl d-add">+}</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> function show(id, visible) {</span><span class="dl d-ctx">   document.getElementById(id).hidden = !visible;</span><span class="dl d-hunk">@@ -46,6 +43,6 @@</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> async function main() {</span><span class="dl d-del">-  const id = visitorId();</span><span class="dl d-add">+  const id = await visitorId();</span><span class="dl d-ctx">   document.getElementById("visitor").textContent = id;</span><span class="dl d-ctx">   const plan = cookie("acme_plan") || "free";</span><span class="dl d-ctx">   document.getElementById("plan").value = plan;</span></code></pre></details>
+  </div><div class="op">
+    <p><strong>Re-rolling <code>early_access_ai</code> closes only when identifiers are assigned on the server, or when the percentage rollout or variant split is removed. Marking the flag Server-side only hides it from client SDKs but does not stop re-rolling: a server that evaluates it for a browser-chosen identifier is still steered.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-780d3357"><h3 id="why-plan-780d3357">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-B626FA94">Re-rolling the identifier unlocks early_access_ai (≈9% rollout, ~11 tries)</a> <span class="muted"><code>GC-B626FA94</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-780d3357"><h3 id="brk-plan-780d3357">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  
+
+  
+  
+
+  
+
+  <p class="muted"><strong>Guidance only.</strong> This plan changes nothing in Flagsmith: review the drafts above and make the change in your code.</p>
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-780d3357">
+    
+    
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Reject</button></form>
+  </div>
+  
+</article>
+
+<article class="card plan state-pending" id="plan-plan-6995c9d7" aria-labelledby="pt-plan-6995c9d7">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-6995c9d7">Guidance for <code>internal_tools</code> on Production: assign identifiers on the server and stop targeting on identifier patterns</h2>
+      <span class="chip state-chip">pending</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-6995c9d7</code> · Production · <code>identifier-targeting:internal_tools</code> · hash <code>4b40ab01539a</code> · created <time>2026-11-28 16:55:13 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-6995c9d7"><h3 id="chg-plan-6995c9d7">What changes</h3>
+  <div class="op">
+    <p><strong>Draft a pull request to assign identifiers on the server and stop targeting on identifier patterns (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Assign visitor identifier on the server instead of in the browser
+
+## Problem
+
+The storefront let the browser create and own its Flagsmith identifier (`acme_visitor`, a JS-written cookie). Anything the browser can choose, a visitor can overwrite. Choosing an identifier such as `a@acmeshop.dev` matches the `staff_by_identifier` segment and turns `internal_tools` on, with no trait involved. Turning off client traits does not stop this.
+
+## Change
+
+- `main.go`: adds `GET /api/session`. The server generates a random identifier (`visitor-&lt;32 hex&gt;` from `crypto/rand`) and stores it in an **HttpOnly**, `SameSite=Lax` cookie. If the browser already presents a cookie, it is reused only when it has exactly that server-issued shape. Any other value, such as an email address, is discarded and replaced with a fresh random ID. The endpoint returns the identifier so the SDK can be initialised with it.
+- `app.js`: removes the browser-side ID generation and the JS-written `acme_visitor` cookie. `main()` now gets its identity from `/api/session`.
+
+## Limitations
+
+- This fixes the app's own behaviour, so the app never generates or accepts a chosen identifier. The Flagsmith client-side environment key is public by design, and anyone who calls the Flagsmith identities API directly can still send any identifier. To close that fully, either stop matching on identifiers in segments that grant access (`staff_by_identifier` should not unlock `internal_tools`), or evaluate flags on the server with the server-side key and send the results to the browser. Please review the segment rule in Flagsmith as a follow-up.
+- The `plan` trait set via `setTrait` is a separate issue and is intentionally not changed here.
+
+## Testing
+
+- Load `/` with no cookie: `acme_visitor` is set as HttpOnly and is not visible in `document.cookie`.
+- Manually set `acme_visitor=a@acmeshop.dev`: the next `/api/session` call replaces it with a random `visitor-...` ID, and `internal_tools` stays off.</code></pre><p class="muted diff-cap">Proposed change (a suggestion to review; Gatecrasher never applies it):</p><pre class="code diff" tabindex="0" aria-label="Proposed diff"><code><span class="dl d-file">--- a/app.js</span><span class="dl d-file">+++ b/app.js</span><span class="dl d-hunk">@@ -10,15 +10,13 @@</span><span class="dl d-ctx">   return hit ? decodeURIComponent(hit.split("=")[1]) : null;</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-del">-// Each visitor gets a random browser-generated ID kept in a cookie.</span><span class="dl d-del">-function visitorId() {</span><span class="dl d-del">-  let id = cookie("acme_visitor");</span><span class="dl d-del">-  if (!id) {</span><span class="dl d-del">-    id = "visitor-" + crypto.randomUUID();</span><span class="dl d-del">-    document.cookie = "acme_visitor=" + id + "; path=/; max-age=31536000; SameSite=Lax";</span><span class="dl d-del">-  }</span><span class="dl d-del">-  return id;</span><span class="dl d-del">-}</span><span class="dl d-add">+// The visitor ID is assigned by the server in an HttpOnly cookie; the browser</span><span class="dl d-add">+// never generates or chooses its own identifier.</span><span class="dl d-add">+async function visitorId() {</span><span class="dl d-add">+  const res = await fetch("/api/session", { credentials: "same-origin" });</span><span class="dl d-add">+  const body = await res.json();</span><span class="dl d-add">+  return body.identifier;</span><span class="dl d-add">+}</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> function show(id, visible) {</span><span class="dl d-ctx">   document.getElementById(id).hidden = !visible;</span><span class="dl d-hunk">@@ -45,7 +43,7 @@</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> async function main() {</span><span class="dl d-del">-  const id = visitorId();</span><span class="dl d-add">+  const id = await visitorId();</span><span class="dl d-ctx">   document.getElementById("visitor").textContent = id;</span><span class="dl d-ctx">   const plan = cookie("acme_plan") || "free";</span><span class="dl d-ctx">   document.getElementById("plan").value = plan;</span><span class="dl d-file">--- a/main.go</span><span class="dl d-file">+++ b/main.go</span><span class="dl d-hunk">@@ -8,8 +8,10 @@</span><span class="dl d-ctx"> import (</span><span class="dl d-ctx"> 	"bufio"</span><span class="dl d-ctx"> 	"context"</span><span class="dl d-add">+	"crypto/rand"</span><span class="dl d-ctx"> 	"embed"</span><span class="dl d-add">+	"encoding/hex"</span><span class="dl d-ctx"> 	"encoding/json"</span><span class="dl d-ctx"> 	"errors"</span><span class="dl d-ctx"> 	"fmt"</span><span class="dl d-ctx"> 	"io"</span><span class="dl d-hunk">@@ -60,9 +62,48 @@</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /{$}", s.serveAsset("index.html", "text/html; charset=utf-8", false))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /app.js", s.serveAsset("app.js", "text/javascript; charset=utf-8", true))</span><span class="dl d-ctx"> 	mux.HandleFunc("GET /api/checkout-config", s.checkoutConfig)</span><span class="dl d-add">+	mux.HandleFunc("GET /api/session", s.session)</span><span class="dl d-ctx"> 	return mux</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-add">+const visitorCookie = "acme_visitor"</span><span class="dl d-add">+</span><span class="dl d-add">+// visitorID returns the server-assigned visitor identifier. A cookie is only</span><span class="dl d-add">+// reused if it has exactly the shape the server issues; anything else is replaced.</span><span class="dl d-add">+func visitorID(w http.ResponseWriter, r *http.Request) (string, error) {</span><span class="dl d-add">+	if c, err := r.Cookie(visitorCookie); err == nil &amp;&amp; strings.HasPrefix(c.Value, "visitor-") {</span><span class="dl d-add">+		if b, err := hex.DecodeString(strings.TrimPrefix(c.Value, "visitor-")); err == nil &amp;&amp; len(b) == 16 {</span><span class="dl d-add">+			return c.Value, nil</span><span class="dl d-add">+		}</span><span class="dl d-add">+	}</span><span class="dl d-add">+	buf := make([]byte, 16)</span><span class="dl d-add">+	if _, err := rand.Read(buf); err != nil {</span><span class="dl d-add">+		return "", err</span><span class="dl d-add">+	}</span><span class="dl d-add">+	id := "visitor-" + hex.EncodeToString(buf)</span><span class="dl d-add">+	http.SetCookie(w, &amp;http.Cookie{</span><span class="dl d-add">+		Name:     visitorCookie,</span><span class="dl d-add">+		Value:    id,</span><span class="dl d-add">+		Path:     "/",</span><span class="dl d-add">+		MaxAge:   31536000,</span><span class="dl d-add">+		HttpOnly: true,</span><span class="dl d-add">+		Secure:   r.TLS != nil,</span><span class="dl d-add">+		SameSite: http.SameSiteLaxMode,</span><span class="dl d-add">+	})</span><span class="dl d-add">+	return id, nil</span><span class="dl d-add">+}</span><span class="dl d-add">+</span><span class="dl d-add">+// session tells the app which identifier the server assigned to this browser.</span><span class="dl d-add">+func (s *shop) session(w http.ResponseWriter, r *http.Request) {</span><span class="dl d-add">+	id, err := visitorID(w, r)</span><span class="dl d-add">+	if err != nil {</span><span class="dl d-add">+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not assign visitor id"})</span><span class="dl d-add">+		return</span><span class="dl d-add">+	}</span><span class="dl d-add">+	w.Header().Set("Cache-Control", "no-store")</span><span class="dl d-add">+	writeJSON(w, http.StatusOK, map[string]string{"identifier": id})</span><span class="dl d-add">+}</span><span class="dl d-add">+</span><span class="dl d-ctx"> // serveAsset serves an embedded file, optionally substituting the lab keys</span><span class="dl d-ctx"> // in place (one token per line, so line numbers never shift).</span><span class="dl d-ctx"> func (s *shop) serveAsset(name, contentType string, template bool) http.HandlerFunc {</span></code></pre></details>
+  </div><div class="op">
+    <p><strong>Replace the segment rule that matches on the identifier for <code>internal_tools</code> with one keyed on data only your server can set (a server-set trait, or an identity override made by your backend). Turning off "Allow client SDKs to set user traits" does not close this: no trait is involved, and the client still chooses its identifier.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-6995c9d7"><h3 id="why-plan-6995c9d7">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-32B2A0B1">Choosing identifier a@acmeshop.dev unlocks internal_tools — this survives turning off client traits.</a> <span class="muted"><code>GC-32B2A0B1</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-6995c9d7"><h3 id="brk-plan-6995c9d7">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  
+
+  
+  
+
+  
+
+  <p class="muted"><strong>Guidance only.</strong> This plan changes nothing in Flagsmith: review the drafts above and make the change in your code.</p>
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-6995c9d7">
+    
+    
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Reject</button></form>
+  </div>
+  
+</article>
+
+<article class="card plan state-verified" id="plan-plan-8f239e2c" aria-labelledby="pt-plan-8f239e2c">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-8f239e2c">Disable client-set traits on Production, hide sensitive data</h2>
+      <span class="chip state-chip">verified</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-8f239e2c</code> · Production · <code>environment:Production</code> · hash <code>868b2509e786</code> · created <time>2026-11-28 16:53:47 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-8f239e2c"><h3 id="chg-plan-8f239e2c">What changes</h3>
+  <div class="op">
+    <p><strong>Turn off "Allow client SDKs to set user traits" on Production</strong> <span class="chip chip-quiet">env.patch</span></p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Before and after for Turn off "Allow client SDKs to set user traits" on Production</caption>
+      <thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row"><code>allow_client_traits</code></th><td><code class="before">true</code></td><td><code class="after">false</code></td></tr></tbody>
+    </table></div>
+    
+  </div><div class="op">
+    <p><strong>Turn on "Hide sensitive data" on Production</strong> <span class="chip chip-quiet">env.patch</span></p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Before and after for Turn on "Hide sensitive data" on Production</caption>
+      <thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row"><code>hide_sensitive_data</code></th><td><code class="before">false</code></td><td><code class="after">true</code></td></tr></tbody>
+    </table></div>
+    
+  </div><div class="op">
+    <p><strong>Draft a pull request to move client-side trait writes to your server (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Move plan trait and visitor identity to the server; stop setting traits in the browser
+
+## Why
+
+Gatecrasher confirmed that a visitor holding only the client-side environment key can send `role=admin` and flip `admin_panel` from off to on (segment `admins`). The affected code sets the `plan` trait from the browser: `app.js:56` passes it to `init`, and `app.js:62` calls `setTrait` from a dropdown. It also uses a browser-generated visitor ID. Anything the browser decides, a visitor can forge.
+
+## What changed
+
+**`main.go`**
+- New `POST /api/identity` endpoint. It assigns the visitor identifier with a server-signed, `HttpOnly` cookie (HMAC keyed with the server-side key). The browser can no longer choose or re-roll it. A missing or invalid cookie gets a fresh identifier.
+- The endpoint sets the `plan` trait with the **server-side key**, from `planFor(visitorID)`, a server-side lookup. Nothing is copied from the request.
+- It returns `{identifier, plan}` so the SDK can initialise with the server-assigned identity.
+
+**`app.js`**
+- Removed the browser-generated `visitorId()`, the `acme_plan` cookie, the `traits: { plan }` argument to `init` and the `setTrait` call.
+- `main()` now calls `/api/identity` first and initialises the SDK with the identifier it returns.
+- The plan dropdown is read-only and displays the server-assigned plan.
+
+## Review notes
+
+- **`planFor` is a stub that returns `"free"`.** The demo has no billing source, so the dropdown can no longer upgrade a visitor. Connect `planFor` to your real subscription or entitlement store. Until then every visitor is on `free`.
+- **This PR does not close the `role=admin` finding on its own.** The client-side key can still send arbitrary traits directly to the Flagsmith API, as the probe did. To finish the fix, do at least one of:
+  - Stop keying `admin_panel` on a client-settable trait such as `role`.
+  - Evaluate `admin_panel` on the server only, using server-set traits.
+  - Make the flag visible to the server-side key only.
+
+  Any trait that gates something sensitive should be set by the server, as `plan` now is.
+- `index.html` is not touched. The dropdown is disabled from `app.js`.
+- Existing `acme_visitor` cookies are unsigned, so they are replaced with a signed one on the next visit. Visitors will therefore get new identifiers once.</code></pre><p class="muted diff-cap">Proposed change (a suggestion to review; Gatecrasher never applies it):</p><pre class="code diff" tabindex="0" aria-label="Proposed diff"><code><span class="dl d-file">--- a/app.js</span><span class="dl d-file">+++ b/app.js</span><span class="dl d-hunk">@@ -9,17 +9,7 @@</span><span class="dl d-ctx">   const hit = document.cookie.split("; ").find((c) =&gt; c.startsWith(name + "="));</span><span class="dl d-ctx">   return hit ? decodeURIComponent(hit.split("=")[1]) : null;</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-del">-// Each visitor gets a random browser-generated ID kept in a cookie.</span><span class="dl d-del">-function visitorId() {</span><span class="dl d-del">-  let id = cookie("acme_visitor");</span><span class="dl d-del">-  if (!id) {</span><span class="dl d-del">-    id = "visitor-" + crypto.randomUUID();</span><span class="dl d-del">-    document.cookie = "acme_visitor=" + id + "; path=/; max-age=31536000; SameSite=Lax";</span><span class="dl d-del">-  }</span><span class="dl d-del">-  return id;</span><span class="dl d-del">-}</span><span class="dl d-del">-</span><span class="dl d-ctx"> function show(id, visible) {</span><span class="dl d-ctx">   document.getElementById(id).hidden = !visible;</span><span class="dl d-ctx"> }</span><span class="dl d-hunk">@@ -45,24 +35,24 @@</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> async function main() {</span><span class="dl d-del">-  const id = visitorId();</span><span class="dl d-add">+  // The server assigns the visitor id (HttpOnly cookie) and sets the plan trait.</span><span class="dl d-add">+  const identity = await fetch("/api/identity", { method: "POST" });</span><span class="dl d-add">+  if (!identity.ok) {</span><span class="dl d-add">+    throw new Error("could not establish identity");</span><span class="dl d-add">+  }</span><span class="dl d-add">+  const { identifier: id, plan } = await identity.json();</span><span class="dl d-ctx">   document.getElementById("visitor").textContent = id;</span><span class="dl d-del">-  const plan = cookie("acme_plan") || "free";</span><span class="dl d-del">-  document.getElementById("plan").value = plan;</span><span class="dl d-add">+  const planSelect = document.getElementById("plan");</span><span class="dl d-add">+  planSelect.value = plan;</span><span class="dl d-add">+  planSelect.disabled = true;</span><span class="dl d-ctx">   await flagsmith.init({</span><span class="dl d-ctx">     environmentID: FLAGSMITH_ENV_KEY,</span><span class="dl d-ctx">     api: FLAGSMITH_API,</span><span class="dl d-ctx">     identity: id,</span><span class="dl d-del">-    traits: { plan: plan },</span><span class="dl d-ctx">     onChange: render,</span><span class="dl d-ctx">   });</span><span class="dl d-ctx">   render();</span><span class="dl d-del">-  document.getElementById("plan").addEventListener("change", async (e) =&gt; {</span><span class="dl d-del">-    document.cookie = "acme_plan=" + e.target.value + "; path=/; max-age=31536000; SameSite=Lax";</span><span class="dl d-del">-    await flagsmith.setTrait("plan", e.target.value);</span><span class="dl d-del">-    render();</span><span class="dl d-del">-  });</span><span class="dl d-ctx">   loadCheckout();</span><span class="dl d-ctx"> }</span><span class="dl d-ctx"> </span><span class="dl d-ctx"> main();</span></code></pre></details>
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-8f239e2c"><h3 id="why-plan-8f239e2c">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-1305BD20">Traits of qa***@acmeshop.dev are readable by anyone with the public client key</a> <span class="muted"><code>GC-1305BD20</code></span></li><li><a href="report.html#f-GC-1A45D85C">Forging email=a@acmeshop.dev unlocks staff_preview (segment "staff")</a> <span class="muted"><code>GC-1A45D85C</code></span></li><li><a href="report.html#f-GC-58B8A822">Identity override on beta_dashboard is readable by anyone who knows the identifier</a> <span class="muted"><code>GC-58B8A822</code></span></li><li><a href="report.html#f-GC-688647D2">Forging plan=gold unlocks premium_export (segment "gold_plan")</a> <span class="muted"><code>GC-688647D2</code></span></li><li><a href="report.html#f-GC-70850605">Forging role=admin unlocks admin_panel (segment "admins")</a> <span class="muted"><code>GC-70850605</code></span></li><li><a href="report.html#f-GC-914405C1">Traits of ce***@acmeshop.dev are readable by anyone with the public client key</a> <span class="muted"><code>GC-914405C1</code></span></li><li><a href="report.html#f-GC-9FE52BC7">Production: "Hide sensitive data" is OFF</a> <span class="muted"><code>GC-9FE52BC7</code></span></li><li><a href="report.html#f-GC-A60CCA1A">Production: "Allow client SDKs to set user traits" is ON</a> <span class="muted"><code>GC-A60CCA1A</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-8f239e2c"><h3 id="brk-plan-8f239e2c">What could break</h3>
+  <ul class="impact"><li><code>app.js:56</code> <span class="chip chip-warn"><span aria-hidden="true">⚠</span> Will break</span> This will break: app.js:56 sets <code>plan</code> client-side. Move it to your server (PR draft attached).<pre class="code" tabindex="0"><code>traits: { plan: plan },</code></pre></li><li><code>app.js:62</code> <span class="chip chip-warn"><span aria-hidden="true">⚠</span> Will break</span> This will break: app.js:62 sets <code>plan</code> client-side. Move it to your server (PR draft attached).<pre class="code" tabindex="0"><code>await flagsmith.setTrait("plan", e.target.value);</code></pre></li></ul>
+  </section>
+
+  <details open=""><summary>State snapshot this plan is bound to</summary><dl class="facts"><div><dt><code>allow_client_traits</code></dt><dd><code>true</code></dd></div><div><dt><code>hide_sensitive_data</code></dt><dd><code>false</code></dd></div></dl></details>
+
+  <p class="muted">Approved by operator via web on <time>2026-11-28 16:57:56 UTC</time>; typed environment confirmation recorded.</p>
+  
+
+  <section aria-labelledby="ver-plan-8f239e2c"><h3 id="ver-plan-8f239e2c">Before and after</h3>
+  <p class="muted">The change took effect in 5.4 s.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Proof</th></tr></thead>
+    <tbody><tr><th scope="row">Traits of qa***@acmeshop.dev are readable by anyone with the public client key <code>GC-1305BD20</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity returned 0 traits; values [MASKED]</td></tr><tr><th scope="row">Forging email=a@acmeshop.dev unlocks staff_preview (segment "staff") <code>GC-1A45D85C</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-verify-0","traits":[{"trait_key":"email","trait_value":"a@acmeshop.dev","transient":true}],"transient":true}' → staff_preview is off (exploited state on)</td></tr><tr><th scope="row">Identity override on beta_dashboard is readable by anyone who knows the identifier <code>GC-58B8A822</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity override checked; values [MASKED]</td></tr><tr><th scope="row">Forging plan=gold unlocks premium_export (segment "gold_plan") <code>GC-688647D2</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-verify-0","traits":[{"trait_key":"plan","trait_value":"gold","transient":true}],"transient":true}' → premium_export is off (exploited state on)</td></tr><tr><th scope="row">Forging role=admin unlocks admin_panel (segment "admins") <code>GC-70850605</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s -X POST 'http://localhost:8000/api/v1/identities/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' -H 'Content-Type: application/json' -d '{"identifier":"gc-probe-65b9a852a40e53b758ec355867a51b31","traits":[{"trait_key":"role","trait_value":"admin","transient":true}],"transient":true}' → admin_panel is off (exploited state on)</td></tr><tr><th scope="row">Traits of ce***@acmeshop.dev are readable by anyone with the public client key <code>GC-914405C1</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>Test identity returned 0 traits; values [MASKED]</td></tr><tr><th scope="row">Production: "Hide sensitive data" is OFF <code>GC-9FE52BC7</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>hide_sensitive_data=true</td></tr><tr><th scope="row">Production: "Allow client SDKs to set user traits" is ON <code>GC-A60CCA1A</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>allow_client_traits=false</td></tr></tbody>
+  </table></div></section>
+
+  
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-8f239e2c">
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn btn-primary" type="submit">Verify (re-attack)</button></form>
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Roll back</button></form>
+    
+  </div>
+  
+</article>
+
+<article class="card plan state-verified" id="plan-plan-ab69ce83" aria-labelledby="pt-plan-ab69ce83">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-ab69ce83">Mark <code>project_nightjar_launch_2026_12_15</code> Server-side only on Production</h2>
+      <span class="chip state-chip">verified</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-ab69ce83</code> · Production · <code>feature:project_nightjar_launch_2026_12_15</code> · hash <code>25f48d06e473</code> · created <time>2026-11-28 16:54:17 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-ab69ce83"><h3 id="chg-plan-ab69ce83">What changes</h3>
+  <div class="op">
+    <p><strong>Mark feature <code>project_nightjar_launch_2026_12_15</code> as Server-side only so client SDKs stop receiving it</strong> <span class="chip chip-quiet">feature.patch</span></p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Before and after for Mark feature `project_nightjar_launch_2026_12_15` as Server-side only so client SDKs stop receiving it</caption>
+      <thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row"><code>is_server_key_only</code></th><td><code class="before">false</code></td><td><code class="after">true</code></td></tr></tbody>
+    </table></div>
+    
+  </div><div class="op">
+    <p><strong>Consider renaming <code>project_nightjar_launch_2026_12_15</code> to a neutral name before release: flag names are visible to anyone holding the client key. Renaming is a code and Flagsmith change you make by hand.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-ab69ce83"><h3 id="why-plan-ab69ce83">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-07590992">Unreleased product leaked through flag: project_nightjar_launch_2026_12_15</a> <span class="muted"><code>GC-07590992</code></span></li><li><a href="report.html#f-GC-64038665">Sensitive flag "project_nightjar_launch_2026_12_15" is not "Server-side only"</a> <span class="muted"><code>GC-64038665</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-ab69ce83"><h3 id="brk-plan-ab69ce83">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  <details open=""><summary>State snapshot this plan is bound to</summary><dl class="facts"><div><dt><code>is_server_key_only</code></dt><dd><code>false</code></dd></div></dl></details>
+
+  <p class="muted">Approved by operator via web on <time>2026-11-28 16:59:40 UTC</time>; typed environment confirmation recorded.</p>
+  
+
+  <section aria-labelledby="ver-plan-ab69ce83"><h3 id="ver-plan-ab69ce83">Before and after</h3>
+  <p class="muted">The change took effect in 7.3 s.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Proof</th></tr></thead>
+    <tbody><tr><th scope="row">Unreleased product leaked through flag: project_nightjar_launch_2026_12_15 <code>GC-07590992</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → project_nightjar_launch_2026_12_15 visible to client key: false</td></tr><tr><th scope="row">Sensitive flag "project_nightjar_launch_2026_12_15" is not "Server-side only" <code>GC-64038665</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → project_nightjar_launch_2026_12_15 visible to client key: false</td></tr></tbody>
+  </table></div></section>
+
+  
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-ab69ce83">
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn btn-primary" type="submit">Verify (re-attack)</button></form>
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Roll back</button></form>
+    
+  </div>
+  
+</article>
+
+<article class="card plan state-verified" id="plan-plan-a651a081" aria-labelledby="pt-plan-a651a081">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-a651a081">Mark <code>payment_config</code> Server-side only on Production</h2>
+      <span class="chip state-chip">verified</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-a651a081</code> · Production · <code>feature:payment_config</code> · hash <code>8e063e920a61</code> · created <time>2026-11-28 16:54:16 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-a651a081"><h3 id="chg-plan-a651a081">What changes</h3>
+  <div class="op">
+    <p><strong>Mark feature <code>payment_config</code> as Server-side only so client SDKs stop receiving it</strong> <span class="chip chip-quiet">feature.patch</span></p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Before and after for Mark feature `payment_config` as Server-side only so client SDKs stop receiving it</caption>
+      <thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row"><code>is_server_key_only</code></th><td><code class="before">false</code></td><td><code class="after">true</code></td></tr></tbody>
+    </table></div>
+    
+  </div><div class="op">
+    <p><strong>Draft a pull request to move this value to server-side config and read the flag on your server (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Keep payment_config server-side only (no app code change needed)
+
+## Finding
+
+The `payment_config` flag value contains an `api_secret` field (detected at `$.api_secret`). The Production client-side environment key can read it through `/api/v1/flags/`, so anyone who loads the storefront can retrieve the payment provider secret.
+
+## What the app code already does
+
+The affected files are already safe against this finding:
+
+- `app.js` never reads `payment_config` through the Flagsmith browser SDK. It only calls `flagsmith.hasFeature` / `getValue` for UI flags (`premium_export`, `admin_panel`, `staff_preview`, `early_access_ai`, `pricing_page`, `banner_text`, `maintenance_mode`).
+- `main.go` exposes `GET /api/checkout-config`, which reads `payment_config` with the server-side key (`serverFlagValue`) and returns only `provider` and `webhook`. The secret never leaves the server.
+- `index.html` only displays the non-secret fields returned by that endpoint.
+
+The leak is therefore caused by how the flag is configured in Flagsmith, not by anything the app does. Moving the secret out of the client-visible value inside these files would not change what the client key can read, so this PR does not change application code.
+
+## Required remediation (outside the repo)
+
+1. **Rotate the payment provider secret** stored in `payment_config.api_secret` (the `acme_live_key`). It has been exposed to any holder of the client key, so treat it as compromised.
+2. **Restrict `payment_config` to server-side keys only** in Flagsmith (mark the flag as server-key-only / not available to client-side environment keys) for the Production environment.
+3. **Remove the secret from the flag value** where practical: keep only non-secret settings (`provider`, `webhook`) in the flag and load `api_secret` from the server's own secret store or environment variables.
+4. Re-run the audit and confirm that `curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;'` no longer returns `payment_config`.
+
+## Verification
+
+After step 2, `/api/checkout-config` should keep working, since `serverFlagValue` uses the server-side key, which can still see server-key-only flags.</code></pre><p class="muted">no diff was produced for this fix</p></details>
+  </div><div class="op">
+    <p><strong>Rotate the secret exposed by <code>payment_config</code> at its issuer. Treat it as compromised: it was served to every browser. Gatecrasher cannot rotate secrets for you.</strong> <span class="chip chip-quiet">manual</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-a651a081"><h3 id="why-plan-a651a081">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-0B5C5F67">Sensitive flag "payment_config" is not "Server-side only"</a> <span class="muted"><code>GC-0B5C5F67</code></span></li><li><a href="report.html#f-GC-8B6A1273">Secret in a client-visible flag value: payment_config</a> <span class="muted"><code>GC-8B6A1273</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-a651a081"><h3 id="brk-plan-a651a081">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  <details open=""><summary>State snapshot this plan is bound to</summary><dl class="facts"><div><dt><code>is_server_key_only</code></dt><dd><code>false</code></dd></div></dl></details>
+
+  <p class="muted">Approved by operator via web on <time>2026-11-28 16:59:44 UTC</time>; typed environment confirmation recorded.</p>
+  
+
+  <section aria-labelledby="ver-plan-a651a081"><h3 id="ver-plan-a651a081">Before and after</h3>
+  <p class="muted">The change took effect in 1.2 s.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Proof</th></tr></thead>
+    <tbody><tr><th scope="row">Sensitive flag "payment_config" is not "Server-side only" <code>GC-0B5C5F67</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → payment_config visible to client key: false</td></tr><tr><th scope="row">Secret in a client-visible flag value: payment_config <code>GC-8B6A1273</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → payment_config visible to client key: false</td></tr></tbody>
+  </table></div></section>
+
+  
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-a651a081">
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn btn-primary" type="submit">Verify (re-attack)</button></form>
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Roll back</button></form>
+    
+  </div>
+  
+</article>
+
+<article class="card plan state-verified" id="plan-plan-e7a06dac" aria-labelledby="pt-plan-e7a06dac">
+  <header class="card-head">
+    <div class="card-title"><h2 id="pt-plan-e7a06dac">Mark <code>internal_api_url</code> Server-side only on Production</h2>
+      <span class="chip state-chip">verified</span>
+      <span class="chip chip-prod">PRODUCTION</span>
+    </div>
+    <p class="meta">Plan <code>plan-e7a06dac</code> · Production · <code>feature:internal_api_url</code> · hash <code>47b15e3d59a3</code> · created <time>2026-11-28 16:54:02 UTC</time></p>
+  </header>
+
+  
+  
+
+  <section aria-labelledby="chg-plan-e7a06dac"><h3 id="chg-plan-e7a06dac">What changes</h3>
+  <div class="op">
+    <p><strong>Mark feature <code>internal_api_url</code> as Server-side only so client SDKs stop receiving it</strong> <span class="chip chip-quiet">feature.patch</span></p>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Before and after for Mark feature `internal_api_url` as Server-side only so client SDKs stop receiving it</caption>
+      <thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row"><code>is_server_key_only</code></th><td><code class="before">false</code></td><td><code class="after">true</code></td></tr></tbody>
+    </table></div>
+    
+  </div><div class="op">
+    <p><strong>Draft a pull request to move this value to server-side config and read the flag on your server (review and open it yourself; Gatecrasher never pushes code).</strong> <span class="chip chip-quiet">pr.draft</span> <span class="chip">Guidance only, never executed</span></p>
+    
+    <details open=""><summary>PR draft</summary><pre class="code" tabindex="0"><code>Keep internal_api_url server-side only (internal URL leaked to browsers)
+
+## Finding
+
+The `internal_api_url` flag in **Production** is returned to any browser that holds the client-side environment key. Its value is a private-network address of an internal admin endpoint (detected as `private_ip`). Anyone can read it with the public client key, which reveals internal network topology and an admin path.
+
+## Analysis
+
+- `app.js` and `index.html` never read `internal_api_url`. The storefront does not need it in the browser.
+- `main.go` also does not use it today. It already has a server-side pattern for flags that must not reach the client: `serverFlagValue` reads a flag with the server-side key, and `/api/checkout-config` returns only non-secret fields.
+- The exposure comes from the flag's configuration in Flagsmith, not from application code. The flag is visible to the client-side key, so no change to `app.js`, `index.html` or `main.go` can stop it from being served.
+
+## Recommended remediation (Flagsmith configuration)
+
+1. In the Production environment, make `internal_api_url` **server-side only** (restrict it to server-side environment keys) so the client-side key no longer receives it.
+2. Check that nothing else in the browser relies on the flag. The code in this repo does not.
+3. Consider rotating or restricting the internal admin endpoint it points to, since the address has been publicly readable.
+4. If a backend service needs this value, read it on the server with `serverFlagValue(ctx, "internal_api_url")` in `main.go`. Never forward it to the client in a response or template it into `app.js`.
+
+## Verification
+
+After the change, request `/api/v1/flags/` with the client-side key. `internal_api_url` should no longer appear in the response. A server-side key request should still return it.
+
+No application code changes are required for this finding.</code></pre><p class="muted">no diff was produced for this fix</p></details>
+  </div>
+  </section>
+
+  <section aria-labelledby="why-plan-e7a06dac"><h3 id="why-plan-e7a06dac">Why</h3>
+  <ul class="plain"><li><a href="report.html#f-GC-03878136">Sensitive flag "internal_api_url" is not "Server-side only"</a> <span class="muted"><code>GC-03878136</code></span></li><li><a href="report.html#f-GC-63E8DE85">Internal URL leaked to every browser: internal_api_url</a> <span class="muted"><code>GC-63E8DE85</code></span></li></ul>
+  </section>
+
+  
+
+  <section aria-labelledby="brk-plan-e7a06dac"><h3 id="brk-plan-e7a06dac">What could break</h3>
+  <p class="muted">No code that reads this setting was found in the scanned repository.</p>
+  </section>
+
+  <details open=""><summary>State snapshot this plan is bound to</summary><dl class="facts"><div><dt><code>is_server_key_only</code></dt><dd><code>false</code></dd></div></dl></details>
+
+  <p class="muted">Approved by operator via web on <time>2026-11-28 16:59:49 UTC</time>; typed environment confirmation recorded.</p>
+  
+
+  <section aria-labelledby="ver-plan-e7a06dac"><h3 id="ver-plan-e7a06dac">Before and after</h3>
+  <p class="muted">The change took effect in 1.2 s.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Proof</th></tr></thead>
+    <tbody><tr><th scope="row">Sensitive flag "internal_api_url" is not "Server-side only" <code>GC-03878136</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → internal_api_url visible to client key: false</td></tr><tr><th scope="row">Internal URL leaked to every browser: internal_api_url <code>GC-63E8DE85</code></th><td><span class="chip status-exploitable"><span aria-hidden="true">✕</span> EXPLOITABLE</span></td><td><span class="chip status-blocked"><span aria-hidden="true">✓</span> BLOCKED</span></td><td>curl -s 'http://localhost:8000/api/v1/flags/' -H 'X-Environment-Key: &lt;CLIENT_KEY&gt;' → internal_api_url visible to client key: false</td></tr></tbody>
+  </table></div></section>
+
+  
+  
+  <div class="actions" role="group" aria-label="Actions for plan plan-e7a06dac">
+    
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn btn-primary" type="submit">Verify (re-attack)</button></form>
+    <form onsubmit="return false"><input disabled type="hidden" name="csrf_token" value=""><button disabled class="btn" type="submit">Roll back</button></form>
+    
+  </div>
+  
+</article>
+
+
+
+</main>
+<footer class="site-footer wrap">
+  <p>Gatecrasher reads and probes only within the configured scope. Nothing changes in Flagsmith until a person approves a plan.</p>
+</footer>
+
+
+</body></html>

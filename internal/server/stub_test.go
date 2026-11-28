@@ -145,6 +145,15 @@ func (f *stubBackend) Approve(_ context.Context, id, typedEnv, typedContaminate,
 	return nil
 }
 
+func (f *stubBackend) ApproveWithPasskey(_ context.Context, id, typedEnv, typedContaminate, by, label, credID string) error {
+	f.record(fmt.Sprintf("approve+passkey %s env=%q by=%s passkey=%s/%s", id, typedEnv, by, label, credID))
+	if f.failWith != nil {
+		return f.failWith
+	}
+	f.setState(id, model.PlanApproved)
+	return nil
+}
+
 func (f *stubBackend) Reject(_ context.Context, id, by string) error {
 	f.record("reject " + id + " by=" + by)
 	f.setState(id, model.PlanRejected)
