@@ -160,10 +160,11 @@ func TestTimestampFromAnotherServerIsRefused(t *testing.T) {
 	}
 }
 
-// A script can read the cookie, CSRF token and timestamp from the plans
-// page, wait out the delay and post. It cannot send an Origin or
-// Sec-Fetch-Site header the way a browser does, so a protected change must
-// be refused without one.
+// A plain script (curl) reads the cookie, CSRF token and timestamp from the
+// plans page, waits out the delay and posts without the Origin and
+// Sec-Fetch-Site headers a browser adds; such a protected change must be
+// refused. A script can forge those headers, so this check alone does not
+// prove a person approved — passkeys do.
 func TestProtectedChangesRefuseRequestsWithoutBrowserOrigin(t *testing.T) {
 	h := newHarness(t, nil)
 	h.fb.addPlan(samplePlan("P1", true, false, model.PlanPending))

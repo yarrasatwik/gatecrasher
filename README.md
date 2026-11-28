@@ -6,6 +6,8 @@
 
 **The AI red-team agent for Flagsmith.** Gatecrasher attacks your own Flagsmith setup the way an outsider would, maps every flag value a user can reach with Flagsmith's own evaluation engine, and — after a human approves — fixes each hole and attacks again to prove it is closed.
 
+**[▶ Try it in your browser — no Docker](https://yarrasatwik.github.io/gatecrasher/try/)**: a read-only replay of a recorded run (findings → fix plans with code diffs → EXPLOITABLE → BLOCKED).
+
 [![CI](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml/badge.svg)](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Go](https://img.shields.io/badge/Go-single%20binary-00ADD8?logo=go&logoColor=white)
@@ -220,7 +222,7 @@ Works with Flagsmith Cloud and self-hosted.
    - **Outside view:** none — Gatecrasher finds your public client key itself.
    - **Inside view:** `GATECRASHER_ORG_API_KEY` — a dedicated organisation key; read-only is enough for audits and CI.
    - **AI:** Claude classifies values, proposes attack ideas, explains findings and drafts PRs. Use `ANTHROPIC_API_KEY`, or set `ai: claude-code` to run through a signed-in Claude Code CLI (no API key; every tool disabled).
-   - **Writes (optional, recommended):** `GATECRASHER_WRITE_API_KEY` is used only to apply and roll back, and only `gatecrasher serve` and a person at a real terminal load it. If it is unset, writes use the org key and `serve` says so.
+   - **Writes (optional, recommended):** `GATECRASHER_WRITE_API_KEY` is used only to apply and roll back, and only `gatecrasher serve` and a person at a real terminal load it. If it is unset, writes use the org key and `serve` says so. Use a restricted, read-only key for `GATECRASHER_ORG_API_KEY` where your Flagsmith plan supports it: self-hosted open-source Flagsmith may only offer full organisation keys, so on such setups the split keeps the write key out of agent processes but the read key can still write.
 3. `gatecrasher audit` → `plan` → approve in `gatecrasher serve` (or `approve` in your own terminal) → `apply` → `verify`. `--confirm` works only for unprotected environments such as Development.
 4. Against Flagsmith Cloud, `gatecrasher audit --dry-run` shows the request estimate first; `--budget N` caps it (the `cloud` profile uses 200 parity and 100 re-roll samples).
 
@@ -278,7 +280,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 
 Each of these is proven by a test that failed before the fix:
 
-- **Scripts, CI and agent terminals cannot approve.** Piped input, `--confirm` on Production, agent or CI sessions, and web requests without a browser origin (curl, scripts) are refused. Both the terminal and the web form require the environment name and the plan-hash suffix, and the web UI enforces a 3-second review.
+- **Scripts, CI and agent terminals cannot approve.** Piped input, `--confirm` on Production, agent or CI sessions, and web requests without browser headers (plain curl) are refused; a script that forges those headers is not stopped by this check, which is why Production can require a passkey. Both the terminal and the web form require the environment name and the plan-hash suffix, and the web UI enforces a 3-second review.
 - **The write key stays out of agent processes.** Audits, `ci`, `watch` and the MCP server use a read key; only `gatecrasher serve` and a person at a real terminal load `GATECRASHER_WRITE_API_KEY`.
 - **No false CRITICALs** on public-by-design keys (Stripe publishable, Firebase web, Mapbox public, Sentry DSNs), commit hashes or UUIDs.
 - **Credentials in URLs are caught** (`postgres://user:password@…` and any other scheme) as CRITICAL, and so are Slack and Discord webhooks and OpenAI, Anthropic, SendGrid, Google OAuth, npm and Twilio tokens.
