@@ -185,9 +185,16 @@ func (a *App) writeCLIKey() string {
 	return a.Cfg.OrgAPIKey
 }
 
+// ErrWritesDisabled is returned when an encrypted write key exists but was
+// not unlocked: nothing is written, and the org key is not used instead.
+var ErrWritesDisabled = errors.New("writes are disabled: the encrypted write key was not unlocked; restart and enter the passphrase")
+
 // Applier builds a fixes.Applier bound to this app. It writes with the
 // write key when one is set and falls back to the org key otherwise.
 func (a *App) Applier(ctx context.Context) (*fixes.Applier, error) {
+	if a.Cfg.WritesDisabled {
+		return nil, ErrWritesDisabled
+	}
 	if a.Admin == nil {
 		return nil, flagsmith.ErrNoAdminKey
 	}
