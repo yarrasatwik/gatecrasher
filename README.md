@@ -13,8 +13,6 @@
 [![Toggle Wars](https://img.shields.io/badge/Toggle%20Wars-Track%2002%20·%20Track%2003-7c3aed)](https://www.wemakedevs.org/hackathons)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[![Watch the 3-minute video](https://i.ytimg.com/vi/o0g90a9k6co/hqdefault.jpg)](https://youtu.be/o0g90a9k6co)
-
 </div>
 
 <p align="center"><a href="https://youtu.be/o0g90a9k6co"><b>▶ Watch the video</b></a> · <a href="https://yarrasatwik.github.io/gatecrasher/try/"><b>Try it in your browser</b></a> · <a href="examples/acme-shop"><b>A real run</b></a> · <a href="https://github.com/yarrasatwik/gatecrasher/releases"><b>Download</b></a></p>
