@@ -25,6 +25,26 @@ func prodRecord(t *testing.T, a *App, id string) {
 	}
 }
 
+func TestProductionApprovalRefusedWhenTheRequirementOutlivesThePasskeyFile(t *testing.T) {
+	a := newTestApp(t, newTestFlagsmith(t), nil)
+	prodRecord(t, a, "plan-aaaa0003")
+	if _, err := a.Log.Append("tester", audit.ActionPasskeyRequired, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	var missing *passkey.MissingError
+	for _, ch := range []string{fixes.ChannelTTY, fixes.ChannelWeb, fixes.ChannelCLI} {
+		if _, err := a.Approve("plan-aaaa0003", "alice", ch, "Production", ""); !errors.As(err, &missing) {
+			t.Fatalf("channel %s: err = %v, want the missing passkey store refusal", ch, err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(a.Cfg.StateDir, passkey.FileName), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.Approve("plan-aaaa0003", "alice", fixes.ChannelWeb, "Production", ""); err == nil {
+		t.Fatal("approved with a corrupt passkey store")
+	}
+}
+
 func TestProductionApprovalNeedsThePasskeyChannelOnceRegistered(t *testing.T) {
 	a := newTestApp(t, newTestFlagsmith(t), nil)
 	prodRecord(t, a, "plan-aaaa0001")

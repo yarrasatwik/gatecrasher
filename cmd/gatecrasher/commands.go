@@ -580,12 +580,17 @@ func approve(ctx context.Context, args []string, g *gate) error {
 
 // passkeyRefusal is the terminal's answer once a passkey is registered: a
 // protected environment is then approved in the web UI with the passkey, not
-// by typing in a terminal.
+// by typing in a terminal. It also refuses when the passkey requirement is
+// recorded but no passkey can be loaded, or cannot be established.
 func passkeyRefusal(a *app.App, env string) error {
-	if !a.PasskeysRegistered() {
+	err := a.PasskeyGate()
+	switch {
+	case err == nil:
 		return nil
+	case errors.Is(err, app.ErrPasskeyRequired):
+		return fmt.Errorf("refusing to approve a change to the protected environment %q: Production requires a passkey: approve in gatecrasher serve", env)
 	}
-	return fmt.Errorf("refusing to approve a change to the protected environment %q: Production requires a passkey: approve in gatecrasher serve", env)
+	return fmt.Errorf("refusing to approve a change to the protected environment %q: %w", env, err)
 }
 
 // isProtected reports whether a plan changes a protected environment:

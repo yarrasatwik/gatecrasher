@@ -56,6 +56,11 @@ type File struct {
 	Salt       []byte `json:"salt"`
 	Nonce      []byte `json:"nonce"`
 	Ciphertext []byte `json:"ciphertext"`
+	// PasskeysRequiredSince, when set, records (RFC 3339) that protected
+	// environments need a passkey since that time. It is bound into the
+	// AES-GCM additional data, so removing or changing it makes the key
+	// impossible to unlock.
+	PasskeysRequiredSince string `json:"passkeys_required_since,omitempty"`
 }
 
 // Path is where the encrypted key lives for a state directory.
@@ -70,7 +75,11 @@ func Exists(stateDir string) bool {
 // aad binds the format version and KDF parameters to the ciphertext so they
 // cannot be altered without failing authentication.
 func aad(f *File) []byte {
-	return []byte(fmt.Sprintf("gatecrasher-writekey|v%d|%s|%d|%d|%d", f.Version, f.KDF.Name, f.KDF.N, f.KDF.R, f.KDF.P))
+	s := fmt.Sprintf("gatecrasher-writekey|v%d|%s|%d|%d|%d", f.Version, f.KDF.Name, f.KDF.N, f.KDF.R, f.KDF.P)
+	if f.PasskeysRequiredSince != "" {
+		s += "|passkeys-required|" + f.PasskeysRequiredSince
+	}
+	return []byte(s)
 }
 
 func derive(passphrase, salt []byte, k KDF) ([]byte, error) {
@@ -85,6 +94,13 @@ func zero(b []byte) {
 
 // Seal encrypts key under passphrase.
 func Seal(key string, passphrase []byte) (*File, error) {
+	return SealRecording(key, passphrase, "")
+}
+
+// SealRecording encrypts key under passphrase and, when passkeysSince is
+// not empty, records that protected environments need a passkey since then
+// (see File.PasskeysRequiredSince).
+func SealRecording(key string, passphrase []byte, passkeysSince string) (*File, error) {
 	if key == "" {
 		return nil, errors.New("the write key is empty")
 	}
@@ -92,7 +108,7 @@ func Seal(key string, passphrase []byte) (*File, error) {
 		return nil, errors.New("the passphrase is empty")
 	}
 	f := &File{Version: Version, KDF: KDF{Name: KDFName, N: scryptN, R: scryptR, P: scryptP},
-		Salt: make([]byte, saltLen), Nonce: make([]byte, nonceLen)}
+		Salt: make([]byte, saltLen), Nonce: make([]byte, nonceLen), PasskeysRequiredSince: passkeysSince}
 	if _, err := rand.Read(f.Salt); err != nil {
 		return nil, fmt.Errorf("random salt: %w", err)
 	}
@@ -201,6 +217,18 @@ func Load(stateDir string) (*File, error) {
 		return nil, err
 	}
 	return &f, nil
+}
+
+// PasskeysRequiredSince returns the passkey requirement recorded in the
+// encrypted write key of stateDir, if there is one. It reads the file
+// without decrypting it; the record is authenticated when the key is
+// unlocked.
+func PasskeysRequiredSince(stateDir string) (string, bool) {
+	f, err := Load(stateDir)
+	if err != nil || f.PasskeysRequiredSince == "" {
+		return "", false
+	}
+	return f.PasskeysRequiredSince, true
 }
 
 // Remove deletes the encrypted key; a missing file is not an error.

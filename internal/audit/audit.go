@@ -48,6 +48,13 @@ const (
 	// ActionPasskeyUse records a passkey assertion accepted for a protected
 	// change (approve, apply or rollback of a Production plan).
 	ActionPasskeyUse Action = "passkey-use"
+	// ActionPasskeyRequired records that protected environments need a
+	// passkey from now on. It is written before the first passkey is stored,
+	// so the requirement outlives the passkey file.
+	ActionPasskeyRequired Action = "passkey-required"
+	// ActionPasskeyRequirementRemoved records that the last passkey was
+	// removed through the web UI, with an assertion from that passkey.
+	ActionPasskeyRequirementRemoved Action = "passkey-requirement-removed"
 )
 
 // Valid reports whether a is a known action.
@@ -55,7 +62,8 @@ func (a Action) Valid() bool {
 	switch a {
 	case ActionPlan, ActionApprove, ActionReject, ActionApply, ActionVerify,
 		ActionRollback, ActionRefuse, ActionWatchAlert, ActionConfirmFinding,
-		ActionPasskeyRegister, ActionPasskeyDelete, ActionPasskeyUse:
+		ActionPasskeyRegister, ActionPasskeyDelete, ActionPasskeyUse,
+		ActionPasskeyRequired, ActionPasskeyRequirementRemoved:
 		return true
 	}
 	return false
