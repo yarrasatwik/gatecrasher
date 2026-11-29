@@ -21,7 +21,7 @@
 
 ---
 
-## The problem
+## The problem: Flagsmith flags are now access control
 
 Feature flags now guard paid plans, admin tools, betas and pricing experiments. That makes them access control, and the user's browser takes part in every decision.
 
@@ -29,25 +29,33 @@ Feature flags now guard paid plans, admin tools, betas and pricing experiments. 
 - Client-side environment keys are public by design, so anyone can call Flagsmith the way your app does ([Flagsmith docs](https://docs.flagsmith.com/clients/overview)).
 - Broken access control is **#1 in the OWASP Top 10**, found in every application OWASP tested ([OWASP Top 10](https://owasp.org/Top10/)).
 
-Tools in the flag ecosystem control *who may change a flag*. Gatecrasher answers the other question: **can your users get around the flags you already have?**
+Flagsmith already gives teams the controls: Server-side only flags, "Hide sensitive data", client-trait settings and identity overrides. Gatecrasher makes sure every Flagsmith project uses them right, and answers the question that matters most: **can your users get around the Flagsmith flags you already have?**
 
 <p align="center"><img src="docs/screenshots/hero.gif" alt="A visitor on the Free plan sets plan=gold in the browser and Premium Export unlocks; Gatecrasher plans the fix, a person approves it, and the same forgery is blocked" width="760"></p>
 
-## What Gatecrasher does
+## What Gatecrasher does (none of it works without Flagsmith)
 
-| | |
-|---|---|
-| 🔎 **Recons like an outsider** | Starts from your public site only. Finds the Flagsmith client key in your JavaScript (Next.js, Nuxt, Vite and minified bundles) and lists every flag a visitor receives. |
-| 🧨 **Attacks safely** | Forges traits, re-rolls identifiers, reads test identities and looks for leaked secrets, internal URLs and unreleased product names. Every probe uses transient identities that Flagsmith never stores. |
-| 🧠 **Maps from the inside with Flagsmith's own engine** | Loads the environment document into the official SDK evaluation engine, solves every segment rule for the smallest forged input, and replays each answer against the live API: **1000/1000 parity**. |
-| 🤖 **Thinks like an attacker, with Claude** | Claude suggests the trait values most likely to unlock something, explains each finding in plain English and writes the code fix. Deterministic code decides what is real and how severe it is. |
-| ✅ **Fixes with a person in the loop** | Each fix plan shows the exact change, why, and which lines of *your* code it affects, with a PR draft that applies to your files. A person approves with the environment name, the plan hash and a **passkey**. Gatecrasher applies it through the **Flagsmith CLI**, attacks again and proves **EXPLOITABLE → BLOCKED**. One-click rollback. |
-| 📡 **Watches continuously** | A signed Flagsmith webhook re-checks every flag or segment change and alerts within seconds. |
-| 🧩 **Fits your workflow** | CLI, web UI, GitHub Action with code-scanning alerts, Slack alerts, and a read-only MCP server so Claude Code or Cursor can ask *"is my Flagsmith setup safe?"* |
+| | What it does | Powered by Flagsmith |
+|---|---|---|
+| 🔎 **Recons like an outsider** | Starts from your public site only. Finds the Flagsmith client key in your JavaScript (Next.js, Nuxt, Vite and minified bundles) and lists every flag a visitor receives. | Client-side environment key · Flags API |
+| 🧨 **Attacks safely** | Forges traits, re-rolls identifiers, reads test identities and looks for leaked secrets, internal URLs and unreleased product names. Nothing is stored. | Identities API with **transient identities** |
+| 🧠 **Maps every rule exactly** | Loads the environment document into Flagsmith's own evaluation engine, solves every segment rule for the smallest forged input, and replays each answer against the live API: **1000/1000 parity**. | **Official Flagsmith SDK engine** · environment document |
+| 🤖 **Thinks like an attacker, with Claude** | Claude suggests the trait values most likely to unlock a flag, explains each finding in plain English and writes the code fix. Deterministic code decides what is real. | Flagsmith segments, traits and flag values as input |
+| ✅ **Fixes with a person in the loop** | Each plan shows the exact Flagsmith change and the lines of *your* code it affects, with a PR draft. A person approves with a **passkey**; Gatecrasher applies it, attacks again and proves **EXPLOITABLE → BLOCKED**. One-click rollback. | **Flagsmith CLI v2** · Admin API · Server-side only · Hide sensitive data |
+| 📡 **Watches continuously** | Every flag or segment change in Flagsmith starts a new check, with an alert within seconds. | **Signed Flagsmith webhooks** |
+| 🧪 **Protects experiments** | Finds users who can pick their own arm of a pricing experiment, and never changes a running experiment without a person's say-so. | **Flagsmith Experimentation** |
+| 🧩 **Fits your workflow** | CLI, web UI, GitHub Action with code-scanning alerts, Slack alerts, and a read-only MCP server so Claude Code or Cursor can ask *"is my Flagsmith setup safe?"* | Flagsmith Cloud and self-hosted |
 
-## How Gatecrasher uses Flagsmith
+## Why Flagsmith (without it, Gatecrasher breaks)
 
 Flagsmith is the core of every step. Without it, there is nothing to attack, map, fix or watch.
+
+| Without Flagsmith | With Flagsmith |
+|---|---|
+| Guess which inputs unlock a flag | Flagsmith's own engine gives the **exact** inputs |
+| Hope a hole is real | The Flagsmith live API **proves** each one |
+| Edit settings by hand | The **Flagsmith CLI** applies each approved fix |
+| Re-check on a schedule | **Flagsmith webhooks** start a new check in seconds |
 
 | Flagsmith capability | What Gatecrasher does with it |
 |---|---|
@@ -62,7 +70,7 @@ Flagsmith is the core of every step. Without it, there is nothing to attack, map
 
 Every endpoint was verified against a running Flagsmith before code relied on it, with 29 recorded responses in [`tests/fixtures`](tests/fixtures). Details in [`docs/how-gatecrasher-uses-flagsmith.md`](docs/how-gatecrasher-uses-flagsmith.md).
 
-## See it work
+## See it work (a real run on open-source Flagsmith)
 
 A real run against self-hosted Flagsmith 2.295.2 (full output in [`examples/acme-shop`](examples/acme-shop)):
 
@@ -98,7 +106,7 @@ $ gatecrasher audit
 |---|---|
 | <img src="docs/screenshots/report.png" alt="Report: severity groups, plain-English explanation and a copyable curl reproduction" width="420"> | <img src="docs/screenshots/after.png" alt="Verified plan: every finding moved from EXPLOITABLE to BLOCKED, with the replayed request as proof" width="420"> |
 
-## How it works
+## How it works (Flagsmith at every step)
 
 ```mermaid
 flowchart LR
@@ -131,11 +139,11 @@ flowchart LR
 
 More in [`docs/architecture.md`](docs/architecture.md).
 
-## Quick start
+## Quick start (one command brings up Flagsmith)
 
 **No install:** [try it in your browser](https://yarrasatwik.github.io/gatecrasher/try/), a replay of a recorded run.
 
-**Full run** (Docker and Go 1.26+):
+**Full run** on the official self-hosted Flagsmith images (Docker and Go 1.26+):
 
 ```bash
 git clone https://github.com/yarrasatwik/gatecrasher && cd gatecrasher
@@ -161,7 +169,7 @@ bin/gatecrasher serve # review, approve with a passkey, apply and verify at http
     fail-on: high
 ```
 
-## Measured results
+## Measured results (on real Flagsmith 2.295.2)
 
 From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self-hosted Flagsmith 2.295.2. CI repeats the scenarios against real Flagsmith on every pull request.
 
@@ -177,9 +185,9 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 | Watch alert after a dashboard change | **7.9 s** from the change to the alert |
 | Request estimate before the run | 1,314 estimated · 1,421 sent |
 
-## Engineering
+## Engineering (proven against real Flagsmith on every PR)
 
-- **Proven, not guessed.** Every finding is reproduced live, and every fix is re-attacked before it counts.
+- **Proven, not guessed.** Every finding is reproduced live on the Flagsmith API, and every fix is re-attacked before it counts.
 - **Exact counts.** One root cause is one way in, however many findings it causes, and found − blocked = remaining is checked on every report.
 - **Strong approvals.** Passkeys (WebAuthn) for Production, challenges bound to the plan hash, single use, 2-minute expiry. A 3-second review on every protected approval.
 - **Keys stay safe.** Central redaction on every output, a read/write key split, and the write key encrypted at rest (scrypt + AES-256-GCM).
@@ -190,7 +198,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 
 ## Tech stack
 
-Go (single static binary) · official Flagsmith Go SDK engine · Flagsmith CLI v2 · Flagsmith Flags, Identities and Admin APIs · Flagsmith Experimentation · Anthropic Claude · WebAuthn passkeys · `html/template` + HTMX web UI · SARIF 2.1.0 · Model Context Protocol · Docker Compose · GitHub Actions · GoReleaser.
+**Flagsmith** (official Go SDK engine · CLI v2 · Flags, Identities and Admin APIs · Experimentation · webhooks · self-hosted Docker images) · Go (single static binary) · Anthropic Claude · WebAuthn passkeys · `html/template` + HTMX web UI · SARIF 2.1.0 · Model Context Protocol · Docker Compose · GitHub Actions · GoReleaser.
 
 ## Project structure
 
