@@ -6,6 +6,8 @@
 
 **The AI red-team agent for Flagsmith. It finds every way past your flags, fixes each one after a person approves, and proves it is closed.**
 
+**Built on open-source Flagsmith:** its evaluation engine, Flags and Identities APIs, Flagsmith CLI, webhooks and Experimentation power every step.
+
 [![CI](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml/badge.svg)](https://github.com/yarrasatwik/gatecrasher/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/yarrasatwik/gatecrasher?color=0d9488)](https://github.com/yarrasatwik/gatecrasher/releases)
 [![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
@@ -42,6 +44,23 @@ Tools in the flag ecosystem control *who may change a flag*. Gatecrasher answers
 | ✅ **Fixes with a person in the loop** | Each fix plan shows the exact change, why, and which lines of *your* code it affects, with a PR draft that applies to your files. A person approves with the environment name, the plan hash and a **passkey**. Gatecrasher applies it through the **Flagsmith CLI**, attacks again and proves **EXPLOITABLE → BLOCKED**. One-click rollback. |
 | 📡 **Watches continuously** | A signed Flagsmith webhook re-checks every flag or segment change and alerts within seconds. |
 | 🧩 **Fits your workflow** | CLI, web UI, GitHub Action with code-scanning alerts, Slack alerts, and a read-only MCP server so Claude Code or Cursor can ask *"is my Flagsmith setup safe?"* |
+
+## How Gatecrasher uses Flagsmith
+
+Flagsmith is the core of every step. Without it, there is nothing to attack, map, fix or watch.
+
+| Flagsmith capability | What Gatecrasher does with it |
+|---|---|
+| **Official SDK evaluation engine** + environment document | Solves every segment rule offline and proves it with 1000/1000 live parity ([`engine.go`](internal/flagsmith/engine.go)) |
+| **Flags and Identities APIs** with transient identities | Every probe, replay and parity check, with nothing stored ([`attacks`](internal/attacks)) |
+| **Flagsmith CLI v2** | Applies every approved change ([`cli.go`](internal/fixes/cli.go)) |
+| **Traits, segments, overrides, Server-side only, Hide sensitive data** | The attack surface and the fixes ([`mapper`](internal/mapper), [`fixes`](internal/fixes)) |
+| **Flagsmith Experimentation** | Detects experiment rigging and protects running experiments during fixes |
+| **Signed organisation webhooks** | Watch mode: a new check within seconds of a dashboard change ([`watch`](internal/watch)) |
+| **v1 and v2 feature versioning** | Audit, fix and rollback proven on both |
+| **Self-hosted Docker images** | A one-command lab, also run end to end in CI ([`lab/compose.yaml`](lab/compose.yaml)) |
+
+Every endpoint was verified against a running Flagsmith before code relied on it, with 29 recorded responses in [`tests/fixtures`](tests/fixtures). Details in [`docs/how-gatecrasher-uses-flagsmith.md`](docs/how-gatecrasher-uses-flagsmith.md).
 
 ## See it work
 
@@ -111,23 +130,6 @@ flowchart LR
 **Who decides what.** Claude suggests and explains. Deterministic code decides whether a finding is real and how severe it is. A person approves every change. Scripts, CI and AI agents cannot approve a Production change: it needs the environment name, the plan-hash suffix and the person's passkey (fingerprint or PIN), bound to that exact plan.
 
 More in [`docs/architecture.md`](docs/architecture.md).
-
-## How Gatecrasher uses Flagsmith
-
-Flagsmith is the core of every step. Without it, there is nothing to attack, map, fix or watch.
-
-| Flagsmith capability | What Gatecrasher does with it |
-|---|---|
-| **Official SDK evaluation engine** + environment document | Solves every segment rule offline and proves it with 1000/1000 live parity ([`engine.go`](internal/flagsmith/engine.go)) |
-| **Flags and Identities APIs** with transient identities | Every probe, replay and parity check, with nothing stored ([`attacks`](internal/attacks)) |
-| **Flagsmith CLI v2** | Applies every approved change ([`cli.go`](internal/fixes/cli.go)) |
-| **Traits, segments, overrides, Server-side only, Hide sensitive data** | The attack surface and the fixes ([`mapper`](internal/mapper), [`fixes`](internal/fixes)) |
-| **Flagsmith Experimentation** | Detects experiment rigging and protects running experiments during fixes |
-| **Signed organisation webhooks** | Watch mode: a new check within seconds of a dashboard change ([`watch`](internal/watch)) |
-| **v1 and v2 feature versioning** | Audit, fix and rollback proven on both |
-| **Self-hosted Docker images** | A one-command lab, also run end to end in CI ([`lab/compose.yaml`](lab/compose.yaml)) |
-
-Every endpoint was verified against a running Flagsmith before code relied on it, with 29 recorded responses in [`tests/fixtures`](tests/fixtures). Details in [`docs/how-gatecrasher-uses-flagsmith.md`](docs/how-gatecrasher-uses-flagsmith.md).
 
 ## Quick start
 
