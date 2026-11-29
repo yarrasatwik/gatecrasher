@@ -70,7 +70,7 @@ type SafeConfigView struct {
 }
 
 // Backend is everything the UI needs from the rest of Gatecrasher. The
-// the app implements it; tests use a stub.
+// the app implements it; tests use a test.
 type Backend interface {
 	// RunAudit runs a full audit, reporting progress, and returns the new report ID.
 	RunAudit(ctx context.Context, progress func(stage, msg string)) (reportID string, err error)

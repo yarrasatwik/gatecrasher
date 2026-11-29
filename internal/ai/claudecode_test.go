@@ -26,12 +26,12 @@ func TestCLIArgsDisableEverything(t *testing.T) {
 	}
 }
 
-// stubCLI writes a tiny script standing in for the claude binary. It echoes
+// testCLI writes a tiny script standing in for the claude binary. It echoes
 // a canned JSON reply and records its stdin so tests can inspect the prompt.
-func stubCLI(t *testing.T, reply string) (bin, stdinFile string) {
+func testCLI(t *testing.T, reply string) (bin, stdinFile string) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("shell stub needs a POSIX shell")
+		t.Skip("shell test needs a POSIX shell")
 	}
 	dir := t.TempDir()
 	stdinFile = filepath.Join(dir, "stdin.txt")
@@ -45,7 +45,7 @@ func stubCLI(t *testing.T, reply string) (bin, stdinFile string) {
 
 func TestClaudeCodeExplain(t *testing.T) {
 	reply := `{"is_error":false,"result":"{\"title\":\"t\",\"what_happened\":\"w\",\"why_it_matters\":\"y\",\"business_impact\":\"b\",\"fix_summary\":\"f\"}"}`
-	bin, stdin := stubCLI(t, reply)
+	bin, stdin := testCLI(t, reply)
 	c, err := NewClaudeCode(bin, "")
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func TestClaudeCodeRefusesBatchWrapper(t *testing.T) {
 }
 
 func TestClaudeCodeErrorFallsBack(t *testing.T) {
-	bin, _ := stubCLI(t, `{"is_error":true,"subtype":"error_max_turns","result":""}`)
+	bin, _ := testCLI(t, `{"is_error":true,"subtype":"error_max_turns","result":""}`)
 	c, _ := NewClaudeCode(bin, "")
 	e := c.Explain(context.Background(), model.Finding{ID: "GC-1", Type: model.FSecretExposed, Title: "x"})
 	if e == nil || e.Source != "template" {

@@ -21,9 +21,9 @@ const (
 	devPlan  = "plan-4e5f6071"
 )
 
-// fakeGate simulates a session: env holds the environment variables, tty
+// testGate simulates a session: env holds the environment variables, tty
 // says whether stdin and stdout are terminals, input is what gets typed.
-func fakeGate(env map[string]string, stdinTTY, stdoutTTY bool, input string) (*gate, *bytes.Buffer) {
+func testGate(env map[string]string, stdinTTY, stdoutTTY bool, input string) (*gate, *bytes.Buffer) {
 	out := &bytes.Buffer{}
 	return &gate{
 		getenv:    func(k string) string { return env[k] },
@@ -113,7 +113,7 @@ func wantRefused(t *testing.T, err error, stateDir, id string, wants ...string) 
 func TestApprovePipedStdinRefusedForProduction(t *testing.T) {
 	cfg, state := workspace(t)
 	// Piped stdin carrying exactly what a person would type.
-	g, _ := fakeGate(nil, false, true, "Production\n"+last4(t, state, prodPlan)+"\n")
+	g, _ := testGate(nil, false, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 	err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g)
 	wantRefused(t, err, state, prodPlan, "stdin is not a terminal")
 
@@ -131,7 +131,7 @@ func TestApprovePipedStdinRefusedForProduction(t *testing.T) {
 
 func TestApproveRedirectedStdoutRefusedForProduction(t *testing.T) {
 	cfg, state := workspace(t)
-	g, _ := fakeGate(nil, true, false, "Production\n"+last4(t, state, prodPlan)+"\n")
+	g, _ := testGate(nil, true, false, "Production\n"+last4(t, state, prodPlan)+"\n")
 	err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g)
 	wantRefused(t, err, state, prodPlan, "stdout is not a terminal")
 }
@@ -139,7 +139,7 @@ func TestApproveRedirectedStdoutRefusedForProduction(t *testing.T) {
 func TestApproveConfirmFlagRefusedForProduction(t *testing.T) {
 	cfg, state := workspace(t)
 	for _, tty := range []bool{false, true} {
-		g, _ := fakeGate(nil, tty, tty, "")
+		g, _ := testGate(nil, tty, tty, "")
 		err := approve(context.Background(), []string{prodPlan, "--confirm", "Production", "-config", cfg}, g)
 		wantRefused(t, err, state, prodPlan, "--confirm")
 	}
@@ -149,7 +149,7 @@ func TestApproveRefusedInAgentAndCISessionsEvenWithATerminal(t *testing.T) {
 	for _, name := range []string{"CI", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CURSOR_TRACE_ID", "GITHUB_ACTIONS", "GATECRASHER_AGENT"} {
 		t.Run(name, func(t *testing.T) {
 			cfg, state := workspace(t)
-			g, _ := fakeGate(map[string]string{name: "1"}, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
+			g, _ := testGate(map[string]string{name: "1"}, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 			err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g)
 			wantRefused(t, err, state, prodPlan, name)
 		})
@@ -169,7 +169,7 @@ func TestApproveProductionInteractiveNeedsNameAndHashSuffix(t *testing.T) {
 		"input ends early":  "Production",
 	} {
 		t.Run(name, func(t *testing.T) {
-			g, _ := fakeGate(nil, true, true, input)
+			g, _ := testGate(nil, true, true, input)
 			if err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g); err == nil {
 				t.Fatal("approved without the full typed confirmation")
 			}
@@ -179,7 +179,7 @@ func TestApproveProductionInteractiveNeedsNameAndHashSuffix(t *testing.T) {
 		})
 	}
 
-	g, out := fakeGate(nil, true, true, "Production\n"+suffix+"\n")
+	g, out := testGate(nil, true, true, "Production\n"+suffix+"\n")
 	if err := approve(context.Background(), []string{prodPlan, "--by", "release-manager", "-config", cfg}, g); err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestApproveProductionInteractiveNeedsNameAndHashSuffix(t *testing.T) {
 func TestApproveDevelopmentStillWorksWithConfirm(t *testing.T) {
 	cfg, state := workspace(t)
 	// No terminal and an agent session: allowed, because Development is not protected.
-	g, _ := fakeGate(map[string]string{"CLAUDECODE": "1", "CI": "true"}, false, false, "")
+	g, _ := testGate(map[string]string{"CLAUDECODE": "1", "CI": "true"}, false, false, "")
 	if err := approve(context.Background(), []string{devPlan, "--confirm", "Staging", "-config", cfg}, g); err == nil {
 		t.Fatal("--confirm naming another environment must be rejected")
 	}
@@ -256,11 +256,11 @@ func TestFixAllRefusesProtectedPlansWithoutATerminal(t *testing.T) {
 	}
 	for name, g := range map[string]func() *gate{
 		"piped stdin": func() *gate {
-			g, _ := fakeGate(nil, false, true, "Production\n"+last4(t, state, prodPlan)+"\n")
+			g, _ := testGate(nil, false, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 			return g
 		},
 		"agent session with a terminal": func() *gate {
-			g, _ := fakeGate(map[string]string{"CLAUDECODE": "1"}, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
+			g, _ := testGate(map[string]string{"CLAUDECODE": "1"}, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 			return g
 		},
 	} {
@@ -278,14 +278,14 @@ func TestFixAllRefusesProtectedPlansWithoutATerminal(t *testing.T) {
 }
 
 func TestGateSessionDetection(t *testing.T) {
-	g, _ := fakeGate(map[string]string{"CI": ""}, true, true, "")
+	g, _ := testGate(map[string]string{"CI": ""}, true, true, "")
 	if err := g.refusal("Production", false); err != nil {
 		t.Fatalf("an empty variable is not an agent session: %v", err)
 	}
 	if g.channel() != "tty" {
 		t.Fatalf("channel = %q, want tty", g.channel())
 	}
-	g, _ = fakeGate(map[string]string{"GATECRASHER_AGENT": "0"}, true, true, "")
+	g, _ = testGate(map[string]string{"GATECRASHER_AGENT": "0"}, true, true, "")
 	if err := g.refusal("Production", false); err == nil {
 		t.Fatal("any non-empty value marks an agent session")
 	}

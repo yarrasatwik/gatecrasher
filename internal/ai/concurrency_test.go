@@ -16,7 +16,7 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/redact"
 )
 
-// slowProvider is a fake Messages API. Reply latency shrinks as the request's
+// slowProvider is a test Messages API. Reply latency shrinks as the request's
 // sequence number grows, so completion order is the reverse of arrival order:
 // a client that collected results in completion order would scramble them.
 type slowProvider struct {

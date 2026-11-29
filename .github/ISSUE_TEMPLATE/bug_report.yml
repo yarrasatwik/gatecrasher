@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in Gatecrasher behaves incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command you ran and its output (Gatecrasher redacts keys; check before pasting).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. gatecrasher audit ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Gatecrasher version
+      description: Output of `gatecrasher version`
+    validations:
+      required: true
+  - type: input
+    id: flagsmith
+    attributes:
+      label: Flagsmith
+      description: Cloud, or self-hosted with its version

@@ -44,7 +44,7 @@ func storeKey(t *testing.T, stateDir, key, pass string) {
 
 func TestWriteKeySetStoresAnEncryptedFile(t *testing.T) {
 	cfgPath, stateDir := workspace(t)
-	g, out := fakeGate(nil, true, true, "")
+	g, out := testGate(nil, true, true, "")
 	ask, prompts := typed(testWriteKey, "a good passphrase", "a good passphrase")
 	if err := runWriteKey([]string{"set", "--config", cfgPath}, g, ask, out); err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ func TestWriteKeySetAndRemoveAreRefusedWithoutAPerson(t *testing.T) {
 
 func TestWriteKeySetValidatesPassphrase(t *testing.T) {
 	cfgPath, stateDir := workspace(t)
-	g, out := fakeGate(nil, true, true, "")
+	g, out := testGate(nil, true, true, "")
 	for name, answers := range map[string][]string{
 		"mismatch": {testWriteKey, "a good passphrase", "another one entirely"},
 		"short":    {testWriteKey, "short", "short"},
@@ -140,7 +140,7 @@ func TestLoaderPrefersEncryptedKeyAndIgnoresPlainOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, _ := fakeGate(nil, true, true, "")
+	g, _ := testGate(nil, true, true, "")
 	ask, prompts := typed("a good passphrase")
 	var w bytes.Buffer
 	resolveWriteKey(cfg, g, ask, &w)
@@ -165,7 +165,7 @@ func TestLoaderWithoutEncryptedKeyKeepsToday(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, _ := fakeGate(nil, true, true, "")
+	g, _ := testGate(nil, true, true, "")
 	ask, prompts := typed()
 	var w bytes.Buffer
 	resolveWriteKey(cfg, g, ask, &w)

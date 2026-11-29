@@ -81,7 +81,7 @@ func TestPlannerNeverBundlesRerollIntoServerSideOnlyPlan(t *testing.T) {
 // and a flag that is already Server-side only gets no second feature plan.
 func TestPlannerStillPlansHiddenReroll(t *testing.T) {
 	h := newHarness(t)
-	h.stub.features[5]["is_server_key_only"] = true
+	h.test.features[5]["is_server_key_only"] = true
 	roll := model.Finding{ID: "GC-ROLL0001", Type: model.FExperimentRigging, Environment: "Production", Subject: "payment_config", Status: model.StatusHidden}
 	plans, err := h.planner("").Plan(t.Context(), []model.Finding{roll})
 	if err != nil || len(plans) != 1 {

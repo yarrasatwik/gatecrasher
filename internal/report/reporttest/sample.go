@@ -1,5 +1,5 @@
 // Package reporttest builds a realistic sample report that other packages can
-// reuse in tests and demos. It contains no real keys: client keys appear only
+// reuse in tests and examples. It contains no real keys: client keys appear only
 // as the <CLIENT_KEY> placeholder and secrets only as redacted fingerprints.
 package reporttest
 

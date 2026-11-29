@@ -13,7 +13,7 @@ import (
 )
 
 func TestProjectEnvironmentAndHelpers(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 	if !a.InsideView() || a.ReportDir() != a.Cfg.ReportDir {
@@ -33,7 +33,7 @@ func TestProjectEnvironmentAndHelpers(t *testing.T) {
 		t.Fatalf("missing env err = %v", err)
 	}
 	refs, keys, err := a.EnvRefs(ctx)
-	if err != nil || len(refs) != 2 || !refs[1].Production || refs[0].Production || keys["Production"] != stubClientKey {
+	if err != nil || len(refs) != 2 || !refs[1].Production || refs[0].Production || keys["Production"] != testClientKey {
 		t.Fatalf("refs = %+v %v", refs, err)
 	}
 	if ap, err := a.Applier(ctx); err != nil || ap == nil {
@@ -54,7 +54,7 @@ func TestProjectEnvironmentAndHelpers(t *testing.T) {
 }
 
 func TestWithoutOrgKeyInsideViewIsSkipped(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, func(c *config.Config) { c.OrgAPIKey = "" })
 	ctx := context.Background()
 	if a.InsideView() {
@@ -76,7 +76,7 @@ func TestWithoutOrgKeyInsideViewIsSkipped(t *testing.T) {
 }
 
 func TestAdminFailureSurfacesFromAudit(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	s.failAdmin = true
 	a := newTestApp(t, s, nil)
 	if _, err := a.Audit(context.Background(), AuditOptions{Inside: true}); err == nil || !strings.Contains(err.Error(), "inside view") {
@@ -98,7 +98,7 @@ func TestNewAIProviders(t *testing.T) {
 }
 
 func TestRunningExperimentsAreFoundAndWarned(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	s.experiments = true
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
@@ -124,8 +124,8 @@ func TestRunningExperimentsAreFoundAndWarned(t *testing.T) {
 	}
 }
 
-func TestParityRunsAgainstTheStub(t *testing.T) {
-	s := newStubFlagsmith(t)
+func TestParityRunsAgainstTheTestServer(t *testing.T) {
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	r, err := a.Audit(context.Background(), AuditOptions{Inside: true, ParitySamples: 20})
 	if err != nil {
@@ -137,7 +137,7 @@ func TestParityRunsAgainstTheStub(t *testing.T) {
 }
 
 func TestConfirmFindingThroughBackend(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	b := &Backend{A: a}
 	r := auditAndSave(t, a)
@@ -151,7 +151,7 @@ func TestConfirmFindingThroughBackend(t *testing.T) {
 }
 
 func TestWatchModeLifecycleAndRecheck(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 	w, err := a.StartWatch(ctx, "http://127.0.0.1:1/hook", "http://127.0.0.1:2")
@@ -210,9 +210,9 @@ func TestRelatedAndEnvironmentLookup(t *testing.T) {
 		t.Error("environment-wide settings are related to every change")
 	}
 
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
-	for _, in := range []string{"production", stubClientKey, "2"} {
+	for _, in := range []string{"production", testClientKey, "2"} {
 		if name, err := a.environmentByKeyOrName(context.Background(), in); err != nil || name != "Production" {
 			t.Errorf("lookup %q = %q %v", in, name, err)
 		}

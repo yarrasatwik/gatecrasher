@@ -24,7 +24,7 @@ type Watcher struct {
 	stop     func()
 }
 
-// StartWatch builds the receiver, seeds it with the current findings (so
+// StartWatch builds the receiver, primes it with the current findings (so
 // only new issues alert), and registers the organisation webhook pointing
 // at publicURL. baseURL prefixes "Review fix" links (the web UI).
 func (a *App) StartWatch(ctx context.Context, publicURL, baseURL string) (*Watcher, error) {
@@ -57,7 +57,7 @@ func (a *App) StartWatch(ctx context.Context, publicURL, baseURL string) (*Watch
 		rcv.Close()
 		return nil, fmt.Errorf("baseline map %s; raise probes.max_requests so the baseline can finish", n)
 	}
-	rcv.Seed(findingIDs(base))
+	rcv.Prime(findingIDs(base))
 	reg, err := watch.Register(ctx, a.Admin, p.Organisation, publicURL, secret)
 	if err != nil {
 		rcv.Close()

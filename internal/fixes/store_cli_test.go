@@ -76,7 +76,7 @@ type cliCall struct {
 	stdin string
 }
 
-func stubRun(calls *[]cliCall, reply string) runFunc {
+func testRun(calls *[]cliCall, reply string) runFunc {
 	return func(_ context.Context, _ string, args, env []string, stdin io.Reader) ([]byte, error) {
 		c := cliCall{args: args, env: env}
 		if stdin != nil {
@@ -93,7 +93,7 @@ func stubRun(calls *[]cliCall, reply string) runFunc {
 
 func TestCLIEnvironmentUpdateUsesDedicatedCommand(t *testing.T) {
 	var calls []cliCall
-	cli, err := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "abcdefgh.0123456789abcdefghijklmnopqrstuv", 7, stubRun(&calls, `{"ok":true}`))
+	cli, err := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "abcdefgh.0123456789abcdefghijklmnopqrstuv", 7, testRun(&calls, `{"ok":true}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestCLIEnvironmentUpdateUsesDedicatedCommand(t *testing.T) {
 
 func TestCLIOtherPatchesUseAPICommandWithStdin(t *testing.T) {
 	var calls []cliCall
-	cli, _ := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "k", 7, stubRun(&calls, `{"id":3}`))
+	cli, _ := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "k", 7, testRun(&calls, `{"id":3}`))
 	op := model.Operation{Kind: OpFeaturePatch, Method: "PATCH", Path: "projects/7/features/3/"}
 	if err := cli.Run(t.Context(), op, map[string]any{"is_server_key_only": true}); err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestCLIKeyVarForSelfHosted(t *testing.T) {
 
 func TestCLIRejectsNonJSONOutputAndOldCLI(t *testing.T) {
 	var calls []cliCall
-	cli, _ := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "k", 7, stubRun(&calls, "Done!"))
+	cli, _ := newExecCLI(t.Context(), "flagsmith", "http://localhost:8000/api/v1/", "k", 7, testRun(&calls, "Done!"))
 	if err := cli.Run(t.Context(), model.Operation{Kind: OpFeaturePatch, Path: "projects/7/features/3/"}, map[string]any{"x": 1}); err == nil {
 		t.Fatal("non-JSON output accepted")
 	}

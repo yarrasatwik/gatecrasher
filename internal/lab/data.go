@@ -15,7 +15,7 @@ import (
 // SecretPlaceholder is replaced in feature values by the generated secret.
 const SecretPlaceholder = "{{payment_secret}}"
 
-// Data is the declared lab state loaded from lab/seed_data.yaml.
+// Data is the declared lab state loaded from lab/lab_data.yaml.
 type Data struct {
 	Organisation        string              `yaml:"organisation"`
 	Project             string              `yaml:"project"`
@@ -94,22 +94,22 @@ type FeatureData struct {
 	IdentityOverrides []IdentityOverrideData `yaml:"identity_overrides"`
 }
 
-// LoadData reads and validates a seed_data.yaml file.
+// LoadData reads and validates a lab_data.yaml file.
 func LoadData(path string) (*Data, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read seed data: %w", err)
+		return nil, fmt.Errorf("read lab data: %w", err)
 	}
 	return ParseData(raw)
 }
 
-// ParseData parses and validates seed data from YAML bytes.
+// ParseData parses and validates lab data from YAML bytes.
 func ParseData(raw []byte) (*Data, error) {
 	var d Data
 	dec := yaml.NewDecoder(strings.NewReader(string(raw)))
 	dec.KnownFields(true)
 	if err := dec.Decode(&d); err != nil {
-		return nil, fmt.Errorf("parse seed data: %w", err)
+		return nil, fmt.Errorf("parse lab data: %w", err)
 	}
 	if err := d.Validate(); err != nil {
 		return nil, err

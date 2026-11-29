@@ -2,7 +2,7 @@
 // the public Flags/Identities SDK API (client key, transient identities
 // only), the Admin API (organisation API key) and the environment document.
 // Field names were verified against self-hosted Flagsmith 2.295.2 — see
-// docs/api-verification.md.
+// docs/how-gatecrasher-uses-flagsmith.md.
 package flagsmith
 
 import (

@@ -10,40 +10,40 @@ import (
 	"testing"
 )
 
-// seedFixture runs Seed against a stub Flagsmith with temp state/env files.
-type seedFixture struct {
+// labFixture runs Provision against a test Flagsmith with temp state/env files.
+type labFixture struct {
 	t    *testing.T
-	stub *stubFlagsmith
+	test *testFlagsmith
 	opts Options
 }
 
-func newSeedFixture(t *testing.T) *seedFixture {
+func newLabFixture(t *testing.T) *labFixture {
 	t.Helper()
-	stub := newStub()
-	srv := stub.start(t)
+	test := newTest()
+	srv := test.start(t)
 	dir := t.TempDir()
-	return &seedFixture{t: t, stub: stub, opts: Options{
+	return &labFixture{t: t, test: test, opts: Options{
 		APIURL:    srv.URL + "/api/v1/",
 		RepoRoot:  dir,
-		DataPath:  filepath.Join("..", "..", "lab", "seed_data.yaml"),
+		DataPath:  filepath.Join("..", "..", "lab", "lab_data.yaml"),
 		StatePath: filepath.Join(dir, ".state.json"),
 		EnvPath:   filepath.Join(dir, ".env"),
 	}}
 }
 
-func (s *seedFixture) seed() *State {
+func (s *labFixture) provision() *State {
 	s.t.Helper()
-	st, err := Seed(context.Background(), s.opts)
+	st, err := Provision(context.Background(), s.opts)
 	if err != nil {
-		s.t.Fatalf("Seed: %v", err)
+		s.t.Fatalf("Provision: %v", err)
 	}
 	return st
 }
 
-func TestSeedCreatesDeclaredState(t *testing.T) {
-	fx := newSeedFixture(t)
-	st := fx.seed()
-	f := fx.stub
+func TestProvisionCreatesDeclaredState(t *testing.T) {
+	fx := newLabFixture(t)
+	st := fx.provision()
+	f := fx.test
 	if len(f.projects) != 1 || len(f.envs) != 2 || len(f.features) != 12 || len(f.segments) != 5 {
 		t.Fatalf("projects=%d envs=%d features=%d segments=%d", len(f.projects), len(f.envs), len(f.features), len(f.segments))
 	}
@@ -69,25 +69,25 @@ func TestSeedCreatesDeclaredState(t *testing.T) {
 	}
 }
 
-func TestSeedIsIdempotent(t *testing.T) {
-	fx := newSeedFixture(t)
-	first := fx.seed()
-	fx.stub.mutations = nil
-	second := fx.seed()
+func TestProvisionIsIdempotent(t *testing.T) {
+	fx := newLabFixture(t)
+	first := fx.provision()
+	fx.test.mutations = nil
+	second := fx.provision()
 	if len(second.Changes) != 0 {
 		t.Fatalf("second run changed things: %v", second.Changes)
 	}
-	if len(fx.stub.mutations) != 0 {
-		t.Fatalf("second run sent mutating requests: %v", fx.stub.mutations)
+	if len(fx.test.mutations) != 0 {
+		t.Fatalf("second run sent mutating requests: %v", fx.test.mutations)
 	}
 	if first.PaymentSecret != second.PaymentSecret || first.OrgAPIKey != second.OrgAPIKey || first.AdminPassword != second.AdminPassword {
 		t.Fatal("generated credentials must be stable across runs")
 	}
 }
 
-func TestSeedWritesEnvWithoutLeakingSecrets(t *testing.T) {
-	fx := newSeedFixture(t)
-	st := fx.seed()
+func TestProvisionWritesEnvWithoutLeakingSecrets(t *testing.T) {
+	fx := newLabFixture(t)
+	st := fx.provision()
 	raw, err := os.ReadFile(fx.opts.EnvPath)
 	if err != nil {
 		t.Fatal(err)
@@ -111,10 +111,10 @@ func redactEnv(s string) string {
 	return regexp.MustCompile(`=\S{6,}`).ReplaceAllString(s, "=<redacted>")
 }
 
-func TestSeedStoresGeneratedSecretInFeatureValue(t *testing.T) {
-	fx := newSeedFixture(t)
-	st := fx.seed()
-	for _, ft := range fx.stub.features {
+func TestProvisionStoresGeneratedSecretInFeatureValue(t *testing.T) {
+	fx := newLabFixture(t)
+	st := fx.provision()
+	for _, ft := range fx.test.features {
 		if ft["name"] == "payment_config" {
 			if v, _ := ft["initial_value"].(string); !strings.Contains(v, st.PaymentSecret) || strings.Contains(v, SecretPlaceholder) {
 				t.Fatalf("payment_config value not rendered: %q", v)
@@ -126,9 +126,9 @@ func TestSeedStoresGeneratedSecretInFeatureValue(t *testing.T) {
 }
 
 func TestResetRestoresEveryVulnerability(t *testing.T) {
-	fx := newSeedFixture(t)
-	fx.seed()
-	f := fx.stub
+	fx := newLabFixture(t)
+	fx.provision()
+	f := fx.test
 	// Simulate a "fix": harden an environment, hide a flag, edit a segment, drop an override.
 	f.envs[1]["allow_client_traits"] = false
 	f.envs[1]["hide_sensitive_data"] = true
@@ -156,7 +156,7 @@ func TestResetRestoresEveryVulnerability(t *testing.T) {
 			t.Errorf("%v still server-side only", ft["name"])
 		}
 	}
-	if ruleSig(segmentRulesFromStub(f.segments[0])) != ruleSig(segmentRules([]ConditionData{{Property: "plan", Operator: "EQUAL", Value: "gold"}})) {
+	if ruleSig(segmentRulesFromTestServer(f.segments[0])) != ruleSig(segmentRules([]ConditionData{{Property: "plan", Operator: "EQUAL", Value: "gold"}})) {
 		t.Error("segment rules not restored")
 	}
 	again, err := Reset(context.Background(), fx.opts)
@@ -165,7 +165,7 @@ func TestResetRestoresEveryVulnerability(t *testing.T) {
 	}
 }
 
-func segmentRulesFromStub(seg map[string]any) []apiRule {
+func segmentRulesFromTestServer(seg map[string]any) []apiRule {
 	raw, err := json.Marshal(seg["rules"])
 	if err != nil {
 		panic(err)
@@ -178,20 +178,20 @@ func segmentRulesFromStub(seg map[string]any) []apiRule {
 }
 
 func TestResetRequiresExistingLab(t *testing.T) {
-	fx := newSeedFixture(t)
-	if _, err := Reset(context.Background(), fx.opts); err == nil || !strings.Contains(err.Error(), "seed") {
-		t.Fatalf("want a 'run the seed first' error, got %v", err)
+	fx := newLabFixture(t)
+	if _, err := Reset(context.Background(), fx.opts); err == nil || !strings.Contains(err.Error(), "provision") {
+		t.Fatalf("want a 'run the provision first' error, got %v", err)
 	}
 }
 
-func TestSeedRefusesForeignAdmin(t *testing.T) {
-	fx := newSeedFixture(t)
-	fx.stub.users["lab-admin@acmeshop.dev"] = "someone-elses-password"
-	_, err := Seed(context.Background(), fx.opts)
+func TestProvisionRefusesForeignAdmin(t *testing.T) {
+	fx := newLabFixture(t)
+	fx.test.users["lab-admin@acmeshop.dev"] = "someone-elses-password"
+	_, err := Provision(context.Background(), fx.opts)
 	if err == nil || !strings.Contains(err.Error(), "cannot log in or sign up") {
 		t.Fatalf("want a clear admin conflict error, got %v", err)
 	}
-	if len(fx.stub.projects) != 0 {
+	if len(fx.test.projects) != 0 {
 		t.Fatal("nothing may be created after the admin step fails")
 	}
 }

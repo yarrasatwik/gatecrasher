@@ -42,7 +42,7 @@ func TestPageShapes(t *testing.T) {
 			for p, f := range tc.pages {
 				pages[p] = fixture(t, f)
 			}
-			f := newStub(t, pages)
+			f := newTest(t, pages)
 			res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/"})
 			if err != nil {
 				t.Fatal(err)
@@ -73,7 +73,7 @@ func TestOutOfScopeChunkNeverFetched(t *testing.T) {
 	html := `<link rel="modulepreload" href="` + evil.URL + `/chunk-c.js">` +
 		`<script type="module" src="/assets/entry.js"></script>` +
 		`<script>flagsmith.init({environmentID:"` + goodKey + `",api:"{{API}}"})</script>`
-	f := newStub(t, map[string]string{"": page(html), "assets/entry.js": entry})
+	f := newTest(t, map[string]string{"": page(html), "assets/entry.js": entry})
 	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/"})
 	if err != nil {
 		t.Fatal(err)
@@ -103,9 +103,9 @@ func chain(keyIn string) map[string]string {
 	return pages
 }
 
-func runChain(t *testing.T, pages map[string]string, depth int) (*stub, *Result, error) {
+func runChain(t *testing.T, pages map[string]string, depth int) (*test, *Result, error) {
 	t.Helper()
-	f := newStub(t, pages)
+	f := newTest(t, pages)
 	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", ChunkDepth: depth})
 	return f, res, err
 }
@@ -171,7 +171,7 @@ func TestOutOfScopeGrandchildChunkNeverFetched(t *testing.T) {
 		_, _ = w.Write([]byte(`export const k = "` + badKey + `";`))
 	}))
 	t.Cleanup(evil.Close)
-	f := newStub(t, map[string]string{
+	f := newTest(t, map[string]string{
 		"":     page(`<script type="module" src="/a.js"></script>`),
 		"a.js": `import("./b.js");`,
 		"b.js": `import("` + evil.URL + `/deep.js");import("./c.js");`,
@@ -194,7 +194,7 @@ func TestOutOfScopeGrandchildChunkNeverFetched(t *testing.T) {
 
 // Deeper chunks still count against max_scripts.
 func TestChunkDepthStaysWithinMaxScripts(t *testing.T) {
-	f := newStub(t, chain("zz.js"))
+	f := newTest(t, chain("zz.js"))
 	_, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", ChunkDepth: 3, MaxScripts: 3})
 	if err == nil {
 		t.Fatal("no key expected")
@@ -212,7 +212,7 @@ func TestMaxScriptsConfigurable(t *testing.T) {
 		pages[n+".js"] = "var a = 1;"
 	}
 	pages[""] = page(tags...)
-	f := newStub(t, pages)
+	f := newTest(t, pages)
 	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", MaxScripts: 2})
 	if err == nil {
 		t.Fatal("no key expected")
@@ -229,7 +229,7 @@ func TestMaxScriptsConfigurable(t *testing.T) {
 }
 
 func TestNoKeyMessageSaysWhatWasTriedAndHowToFix(t *testing.T) {
-	f := newStub(t, map[string]string{"": page(`<script>var a = 1;</script>`, `<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>`, `<script src="/x.js"></script>`), "x.js": "var b=2;"})
+	f := newTest(t, map[string]string{"": page(`<script>var a = 1;</script>`, `<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>`, `<script src="/x.js"></script>`), "x.js": "var b=2;"})
 	_, err := Recon(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/"})
 	if err == nil {
 		t.Fatal("expected error")
@@ -248,7 +248,7 @@ func TestNoKeyMessageSaysWhatWasTriedAndHowToFix(t *testing.T) {
 }
 
 func TestSuppliedClientKeyUsedWhenBundleHasNone(t *testing.T) {
-	f := newStub(t, map[string]string{"": page(`<script>var a = 1;</script>`)})
+	f := newTest(t, map[string]string{"": page(`<script>var a = 1;</script>`)})
 	res, err := Run(context.Background(), f.srv, ReconConfig{TargetURL: f.url + "/", APIURL: f.url + "/api/v1/", SuppliedKeys: map[string]string{"Production": goodKey}})
 	if err != nil {
 		t.Fatal(err)

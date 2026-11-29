@@ -14,7 +14,7 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/redact"
 )
 
-// State is everything the seed learned or generated about the lab. It is
+// State is everything the provision learned or generated about the lab. It is
 // persisted to the git-ignored lab/.state.json so later runs are idempotent
 // and keep the same generated credentials.
 type State struct {
@@ -96,7 +96,7 @@ func (s *State) EnvFile() string {
 		clients = append(clients, n+"="+e.ClientKey)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "# Written by `go run ./lab/seed`. Lab-only credentials; never commit.\n")
+	fmt.Fprintf(&b, "# Written by `go run ./lab/provision`. Lab-only credentials; never commit.\n")
 	fmt.Fprintf(&b, "GATECRASHER_API_URL=%s\n", s.APIURL)
 	fmt.Fprintf(&b, "GATECRASHER_ORG_API_KEY=%s\n", s.OrgAPIKey)
 	fmt.Fprintf(&b, "GATECRASHER_SERVER_KEYS=%s\n", strings.Join(servers, ","))

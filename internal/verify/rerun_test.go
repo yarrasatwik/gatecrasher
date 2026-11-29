@@ -77,7 +77,7 @@ func TestRerunIdentifierForgeryStaysExploitableAfterClientTraitsOff(t *testing.T
 			Title: "Choosing identifier a@acmeshop.dev unlocks internal_tools — this survives turning off client traits."},
 	}
 	rec := &model.PlanRecord{Plan: model.Plan{FindingsAddressed: []string{"GC-TRAIT", "GC-IDF"}}}
-	// Stub of the live API: traits are ignored once the setting is off, the
+	// Test of the live API: traits are ignored once the setting is off, the
 	// identifier is still whatever the client sends.
 	recheck := func(_ context.Context, f model.Finding) (model.Status, string, error) {
 		if len(f.Traits) > 0 && !allowClientTraits {
