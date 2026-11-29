@@ -180,7 +180,7 @@ From the recorded run in [`examples/acme-shop`](examples/acme-shop) against self
 ## Engineering
 
 - **Proven, not guessed.** Every finding is reproduced live, and every fix is re-attacked before it counts.
-- **Honest counts.** One root cause is one way in, however many findings it causes, and found − blocked = remaining is checked on every report.
+- **Exact counts.** One root cause is one way in, however many findings it causes, and found − blocked = remaining is checked on every report.
 - **Strong approvals.** Passkeys (WebAuthn) for Production, challenges bound to the plan hash, single use, 2-minute expiry. A 3-second review on every protected approval.
 - **Keys stay safe.** Central redaction on every output, a read/write key split, and the write key encrypted at rest (scrypt + AES-256-GCM).
 - **Scope lock.** Every request and redirect is checked against your allow-list. Key headers never follow redirects.
