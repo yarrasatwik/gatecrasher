@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	labOrgKey    = "test-org-key-for-app-tests"
+	labOrgKey     = "test-org-key-for-app-tests"
 	testClientKey = "REDACTED_PRODUCTION_CLIENT_KEY"
 )
 
