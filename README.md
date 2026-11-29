@@ -17,7 +17,7 @@
 **Toggle Wars — The Flagsmith Experimentation Hackathon (WeMakeDevs × Flagsmith)**
 Track 02 · AI Agents and Feature Flags  ·  Track 03 · Build on Open Source Flagsmith
 
-[![Watch the 3-minute demo](https://img.youtube.com/vi/EgWcxV0SGHA/hqdefault.jpg)](https://youtu.be/EgWcxV0SGHA)
+[![Watch the 3-minute demo](https://i.ytimg.com/vi/EgWcxV0SGHA/hqdefault.jpg)](https://youtu.be/EgWcxV0SGHA)
 
 **[▶ Watch the 3-minute demo](https://youtu.be/EgWcxV0SGHA)**
 
