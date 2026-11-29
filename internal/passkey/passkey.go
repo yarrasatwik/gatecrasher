@@ -109,6 +109,10 @@ type Config struct {
 	// Announce shows a new registration code to the person at the terminal.
 	// Without it no code can be known and no passkey can be registered.
 	Announce func(code string)
+	// Required reads the durable passkey requirement (normally
+	// RecordedRequirement). Optional; without it Gate only counts the
+	// passkeys in memory.
+	Required func() (Requirement, error)
 }
 
 type pendingChallenge struct {
@@ -383,6 +387,16 @@ func (m *Manager) FinishRegistration(sessionID string, body []byte, actor string
 		return Info{}, errUserVerifed
 	}
 	entry := stored{Label: reg.label, CreatedAt: m.cfg.Now().UTC(), Credential: *cred}
+	if len(m.data.Passkeys) == 0 {
+		// The requirement is recorded before the credential is stored, so
+		// it holds even if passkeys.json is later deleted. Without the
+		// record nothing is stored.
+		if err := m.Record(actor, audit.ActionPasskeyRequired, "", map[string]any{
+			"passkey": entry.Label, "passkey_id": infoOf(entry).IDPrefix}); err != nil {
+			m.mu.Unlock()
+			return Info{}, fmt.Errorf("could not record the passkey requirement in the audit log, so the passkey was not stored: %w", err)
+		}
+	}
 	next := m.data
 	next.Passkeys = append(append([]stored(nil), m.data.Passkeys...), entry)
 	if err := writeFile(m.path, next); err != nil {
@@ -399,7 +413,10 @@ func (m *Manager) FinishRegistration(sessionID string, body []byte, actor string
 }
 
 // Delete removes a passkey. The caller must already have verified an
-// assertion bound to the "delete" purpose for this credential.
+// assertion bound to the "delete" purpose for this credential. Removing the
+// last passkey also records passkey-requirement-removed in the audit log;
+// if that record cannot be written, the requirement stays and an error is
+// returned.
 func (m *Manager) Delete(id, actor string) error {
 	m.mu.Lock()
 	var kept []stored
@@ -427,6 +444,12 @@ func (m *Manager) Delete(id, actor string) error {
 	gi := infoOf(*gone)
 	_ = m.Record(actor, audit.ActionPasskeyDelete, "", map[string]any{
 		"passkey": gi.Label, "passkey_id": gi.IDPrefix, "remaining": len(kept)})
+	if len(kept) == 0 {
+		if err := m.Record(actor, audit.ActionPasskeyRequirementRemoved, "", map[string]any{
+			"passkey": gi.Label, "passkey_id": gi.IDPrefix}); err != nil {
+			return fmt.Errorf("the passkey was removed, but the removal of the passkey requirement could not be recorded, so protected changes stay refused until a passkey is registered: %w", err)
+		}
+	}
 	return nil
 }
 

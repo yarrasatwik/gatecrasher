@@ -8,11 +8,13 @@ package ai
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/yarrasatwik/gatecrasher/internal/httpx"
@@ -67,20 +69,72 @@ type Client struct {
 	// cli, when set, is the path of a signed-in Claude Code binary used
 	// instead of the Messages API (claude -p, every tool disabled).
 	cli string
-	// concurrency bounds parallel calls in Classify and ExplainAll
-	// (0 = DefaultConcurrency).
+	// concurrency bounds parallel calls in Classify and ExplainAll, and
+	// every call the client makes at once (0 = DefaultConcurrency).
 	concurrency int
+	// slots holds one token per call in flight, sized Concurrency(). It is
+	// made on first use.
+	slotsMu sync.Mutex
+	slots   chan struct{}
 }
 
 // DefaultConcurrency is how many AI calls run at once unless configured.
-const DefaultConcurrency = 4
+// Each call is network- or process-bound (a Claude Code call is one
+// "claude -p" process), so the audit's explanation stage finishes in about
+// ceil(findings/DefaultConcurrency) rounds of model latency.
+const DefaultConcurrency = 8
 
 // SetConcurrency sets how many AI calls may run at once. Values below 1 keep
 // the default. Call it before the client is shared between goroutines.
 func (c *Client) SetConcurrency(n int) {
 	if c != nil && n > 0 {
+		c.slotsMu.Lock()
 		c.concurrency = n
+		c.slots = nil
+		c.slotsMu.Unlock()
 	}
+}
+
+// acquire waits for a free call slot, so that no more than Concurrency()
+// calls run at once even when stages ask in parallel (classification and
+// trait hypotheses overlap in an audit).
+func (c *Client) acquire(ctx context.Context) (release func(), err error) {
+	c.slotsMu.Lock()
+	if c.slots == nil {
+		c.slots = make(chan struct{}, c.Concurrency())
+	}
+	slots := c.slots
+	c.slotsMu.Unlock()
+	select {
+	case slots <- struct{}{}:
+		return func() { <-slots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+type callCacheKey struct{}
+
+// callCache shares replies between identical prompts within one run.
+type callCache struct {
+	mu sync.Mutex
+	m  map[[sha256.Size]byte]*cachedCall
+}
+
+type cachedCall struct {
+	done chan struct{}
+	text string
+	err  error
+}
+
+// WithCallCache returns a context under which a prompt identical to one
+// already sent (same model, system prompt and user content, compared by
+// SHA-256) is not sent again: the later caller waits for and shares the
+// first reply. Failed calls are not kept, so a later identical prompt is
+// sent again. The cache lives as long as the context, so give each audit
+// run its own.
+func WithCallCache(ctx context.Context) context.Context {
+	return context.WithValue(ctx, callCacheKey{}, &callCache{m: map[[sha256.Size]byte]*cachedCall{}})
 }
 
 // Concurrency returns the maximum number of parallel AI calls.
@@ -173,17 +227,53 @@ type messageResponse struct {
 }
 
 // send posts one prompt (no tools, temperature 0) and returns the text reply.
+// Under WithCallCache an identical prompt is sent only once per run.
 func (c *Client) send(ctx context.Context, system, user string) (string, error) {
 	if err := guard(system, user); err != nil {
 		return "", err
 	}
+	cache, _ := ctx.Value(callCacheKey{}).(*callCache)
+	if cache == nil {
+		return c.call(ctx, system, user)
+	}
+	key := sha256.Sum256([]byte(c.model + "\x00" + system + "\x00" + user))
+	cache.mu.Lock()
+	if e, ok := cache.m[key]; ok {
+		cache.mu.Unlock()
+		select {
+		case <-e.done:
+			return e.text, e.err
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	e := &cachedCall{done: make(chan struct{})}
+	cache.m[key] = e
+	cache.mu.Unlock()
+	e.text, e.err = c.call(ctx, system, user)
+	if e.err != nil {
+		cache.mu.Lock()
+		delete(cache.m, key)
+		cache.mu.Unlock()
+	}
+	close(e.done)
+	return e.text, e.err
+}
+
+// call sends one prompt to the provider, within the client's call slots.
+func (c *Client) call(ctx context.Context, system, user string) (string, error) {
+	release, err := c.acquire(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer release()
 	if c.cli != "" {
 		return c.sendCLI(ctx, system, user)
 	}
 	ctx = httpx.WithBudget(ctx, nil) // model calls are not Flagsmith probes
 	body := messageRequest{Model: c.model, MaxTokens: maxOutputTokens, System: system, Messages: []message{{Role: "user", Content: user}}}
 	var resp messageResponse
-	_, err := c.http.JSON(ctx, httpx.Request{
+	_, err = c.http.JSON(ctx, httpx.Request{
 		Method:     "POST",
 		URL:        c.endpoint,
 		Header:     map[string]string{"x-api-key": c.key, "anthropic-version": anthropicVersion},

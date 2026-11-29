@@ -96,15 +96,31 @@ func (a *App) prDraft(ctx context.Context) fixes.DraftDetailFunc {
 // at least one passkey is registered.
 var ErrPasskeyRequired = errors.New("refusing: Production requires a passkey: approve in gatecrasher serve")
 
-// PasskeysRegistered reports whether any passkey is registered.
-func (a *App) PasskeysRegistered() bool { return passkey.Count(a.Cfg.StateDir) > 0 }
+// PasskeyGate decides how a protected environment may be approved: nil
+// when no passkey is required, ErrPasskeyRequired when one is registered
+// (approve with ApproveWithPasskey), and another error when the approval
+// must be refused outright because the durable passkey requirement is
+// recorded but no passkey can be loaded, the passkey store is unreadable,
+// or the audit log does not verify (see passkey.Check).
+func (a *App) PasskeyGate() error {
+	n, err := passkey.Check(a.Cfg.StateDir, a.Log)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrPasskeyRequired
+	}
+	return nil
+}
 
 // Approve records a human approval for one plan. When passkeys are
-// registered, a protected environment is approved only through
-// ApproveWithPasskey.
+// registered, or the passkey requirement is recorded, a protected
+// environment is approved only through ApproveWithPasskey.
 func (a *App) Approve(id, by, channel, typedEnv, typedContaminate string) (*model.PlanRecord, error) {
-	if rec, err := a.Store.Get(id); err == nil && (rec.Plan.Production || a.Cfg.IsProtected(rec.Plan.Environment)) && a.PasskeysRegistered() {
-		return nil, ErrPasskeyRequired
+	if rec, err := a.Store.Get(id); err == nil && (rec.Plan.Production || a.Cfg.IsProtected(rec.Plan.Environment)) {
+		if err := a.PasskeyGate(); err != nil {
+			return nil, err
+		}
 	}
 	return a.Store.Approve(id, by, channel, typedEnv, typedContaminate, time.Duration(a.Cfg.ApprovalTTLMinutes)*time.Minute)
 }

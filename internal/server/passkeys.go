@@ -22,8 +22,25 @@ const (
 )
 
 // passkeyRequired reports whether protected-environment changes need a
-// passkey assertion: passkeys are enabled and at least one is registered.
+// passkey assertion: passkeys are enabled and one is registered, or the
+// durable requirement is recorded (then the change is refused by passkeyGate
+// until a passkey is available).
 func (s *Server) passkeyRequired() bool {
+	need, _ := s.passkeyGate()
+	return need
+}
+
+// passkeyGate is passkey.Manager.Gate, or (false, nil) when passkeys are
+// not enabled.
+func (s *Server) passkeyGate() (bool, error) {
+	if s.opts.Passkeys == nil {
+		return false, nil
+	}
+	return s.opts.Passkeys.Gate()
+}
+
+// hasPasskeys reports whether at least one passkey is loaded.
+func (s *Server) hasPasskeys() bool {
 	return s.opts.Passkeys != nil && s.opts.Passkeys.Count() > 0
 }
 
@@ -171,6 +188,12 @@ func (s *Server) passkeyAssertBegin(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, status, msg)
 		return
 	}
+	if b.PlanID != "" {
+		if _, err := s.passkeyGate(); err != nil {
+			jsonError(w, http.StatusConflict, err.Error())
+			return
+		}
+	}
 	assertion, id, err := s.opts.Passkeys.BeginAssertion(b)
 	if err != nil {
 		code := http.StatusConflict
@@ -215,7 +238,7 @@ func (s *Server) passkeyRegisterBegin(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if s.passkeyRequired() {
+	if s.hasPasskeys() {
 		if msg := s.verifyManagement("add", "", in.ChallengeID, in.Assertion); msg != "" {
 			jsonError(w, http.StatusForbidden, "Adding another passkey needs one you already registered: "+msg)
 			return
@@ -293,6 +316,11 @@ func (s *Server) passkeyDelete(w http.ResponseWriter, r *http.Request) {
 // and rollback of a protected plan once a passkey is registered. It returns
 // the credential used, or a user-facing message.
 func (s *Server) checkPasskey(r *http.Request, action string, rec *model.PlanRecord) (passkey.Info, string) {
+	if _, err := s.passkeyGate(); err != nil {
+		_ = s.opts.Passkeys.Record(s.opts.Operator, audit.ActionRefuse, rec.Plan.ID, map[string]any{
+			"stage": action, "channel": "web+passkey", "reason": err.Error()})
+		return passkey.Info{}, redact.String(err.Error())
+	}
 	stamp := strings.TrimSpace(r.PostFormValue(stampField))
 	id, assertion := strings.TrimSpace(r.PostFormValue(challengeField)), strings.TrimSpace(r.PostFormValue(assertionField))
 	refuse := func(reason, msg string) (passkey.Info, string) {

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/yarrasatwik/gatecrasher/internal/ai"
 	"github.com/yarrasatwik/gatecrasher/internal/attacks"
 	"github.com/yarrasatwik/gatecrasher/internal/flagsmith"
 	"github.com/yarrasatwik/gatecrasher/internal/httpx"
@@ -82,6 +83,8 @@ func (a *App) Audit(ctx context.Context, o AuditOptions) (*model.Report, error) 
 		b = httpx.NewBudget(limit)
 	}
 	ctx = httpx.WithBudget(ctx, b)
+	// Within this run an identical AI prompt is sent once and its reply shared.
+	ctx = ai.WithCallCache(ctx)
 	r := &model.Report{
 		SchemaVersion: model.SchemaVersion, ID: newReportID(), Tool: report.ToolName, Version: Version,
 		CreatedAt: time.Now().UTC(), Target: o.Target, Project: a.Cfg.Flagsmith.Project,
@@ -189,6 +192,13 @@ func (a *App) outside(ctx context.Context, r *model.Report, target string, cls m
 		})
 	}
 	say("recon", fmt.Sprintf("client key found at %s; %d flags visible", strings.Join(res.Inventory.KeySources, ", "), len(res.Inventory.Flags)))
+	// Trait hypotheses need only the inventory, not the classification, so
+	// the model is asked for both at once. AI calls spend no probe budget,
+	// so whether the attack stage will run is already known here.
+	var hypo <-chan hypotheses
+	if !tr.b.Exhausted() {
+		hypo = a.startHypothesize(ctx, res.Inventory)
+	}
 	say("classify", "classifying flag names and values · AI "+string(a.AI.Mode()))
 	classes, mode := a.AI.Classify(ctx, res.Inventory)
 	r.AIMode = string(mode)
@@ -211,27 +221,54 @@ func (a *App) outside(ctx context.Context, r *model.Report, target string, cls m
 			r.Stats.AIHeuristicAgree = &v
 		}
 	}
-	if err := tr.stage("attack", func() error { return a.outsideAttacks(ctx, r, cls, say) }); err != nil {
+	if err := tr.stage("attack", func() error { return a.outsideAttacks(ctx, r, cls, say, hypo) }); err != nil {
 		return err
 	}
 	dropLiveUnreleased(r, cls)
 	return nil
 }
 
+// hypotheses is the result of one Hypothesize call.
+type hypotheses struct {
+	hs   []ai.Hypothesis
+	mode ai.Mode
+}
+
+// startHypothesize asks for trait hypotheses in the background. The channel
+// is buffered, so the goroutine never blocks when nobody reads the result.
+func (a *App) startHypothesize(ctx context.Context, inv *model.PublicInventory) <-chan hypotheses {
+	ch := make(chan hypotheses, 1)
+	go func() {
+		names := make([]string, 0, len(inv.Flags))
+		for _, f := range inv.Flags {
+			names = append(names, f.Name)
+		}
+		u, _ := url.Parse(inv.TargetURL)
+		host := ""
+		if u != nil {
+			host = u.Hostname()
+		}
+		hs, mode := a.AI.Hypothesize(ctx, names, inv.TraitKeys, host)
+		ch <- hypotheses{hs, mode}
+	}()
+	return ch
+}
+
 // outsideAttacks consumes the classified public inventory using only the SDK.
-func (a *App) outsideAttacks(ctx context.Context, r *model.Report, cls map[string]model.Category, say Progress) error {
+// hypo carries the trait hypotheses started alongside classification; when
+// it is nil they are asked for here.
+func (a *App) outsideAttacks(ctx context.Context, r *model.Report, cls map[string]model.Category, say Progress, hypo <-chan hypotheses) error {
 	inv := r.Inventory
+	if hypo == nil {
+		hypo = a.startHypothesize(ctx, inv)
+	}
 	sdk := flagsmith.NewSDK(a.HTTP, inv.APIURL, inv.Key)
 	base, err := sdk.Identify(ctx, probeID(), nil)
 	if err != nil {
 		return fmt.Errorf("attack baseline: %w", err)
 	}
-	names := make([]string, 0, len(inv.Flags))
-	for _, f := range inv.Flags {
-		names = append(names, f.Name)
-	}
-	u, _ := url.Parse(inv.TargetURL)
-	hs, mode := a.AI.Hypothesize(ctx, names, inv.TraitKeys, u.Hostname())
+	h := <-hypo
+	hs, mode := h.hs, h.mode
 	if !mode.On() {
 		r.AIMode = string(mode)
 	}

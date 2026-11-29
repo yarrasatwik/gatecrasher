@@ -24,6 +24,8 @@ func TestKnownTokenFormats(t *testing.T) {
 		{"discord_webhook", discordHook, "discord_webhook"},
 		{"discordapp_webhook", strings.Replace(discordHook, "discord.com", "discordapp.com", 1), "discord_webhook"},
 		{"discord_webhook_v10", strings.Replace(discordHook, "/api/", "/api/v10/", 1), "discord_webhook"},
+		{"discord_webhook_ptb", strings.Replace(discordHook, "://discord.com", "://ptb.discord.com", 1), "discord_webhook"},
+		{"discord_webhook_canary", strings.Replace(discordHook, "://discord.com", "://canary.discordapp.com", 1), "discord_webhook"},
 		{"openai_legacy", "s" + "k-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2mN3oP4qR5sT", "openai_key"},
 		{"openai_project", "s" + "k-proj-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2mN3oP4qR5sT_u-V6wX7yZ", "openai_key"},
 		{"anthropic_full", "s" + "k-ant-api03-Xk3j9QpLm2Zr8TvNb4Wc7YdAeF5gH6iJ1kL2mN3oP4qR5sT6uV7wX8yZ-AA", "anthropic_key"},

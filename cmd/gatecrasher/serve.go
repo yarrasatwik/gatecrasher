@@ -103,11 +103,14 @@ func startPasskeys(a *app.App, addr string) (*passkey.Manager, string, error) {
 		Announce: func(code string) {
 			fmt.Printf("%s   registration code: %s  (single use; type it at %s/passkeys)\n", green("passkey"), bold(code), origin)
 		},
+		Required: func() (passkey.Requirement, error) { return passkey.RecordedRequirement(a.Cfg.StateDir, a.Log) },
 	})
 	if err != nil {
 		return nil, "", err
 	}
-	if n := m.Count(); n > 0 {
+	if _, err := m.Gate(); err != nil {
+		fmt.Fprintf(os.Stderr, "%s   %s\n", red("passkey"), safe(err.Error()))
+	} else if n := m.Count(); n > 0 {
 		fmt.Fprintf(os.Stderr, "%s   %d registered: approving, applying and rolling back Production plans needs a passkey\n", green("passkey"), n)
 	}
 	return m, origin, nil

@@ -34,7 +34,7 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
       - name: unit tests (race detector)
         run: go test -race -count=1 ./...
-      - name: coverage gates (flagsmith >= 75%, app >= 70%)
+      - name: coverage gates (flagsmith >= 75%, app >= 70%, passkey >= 85%)
         run: |
           check() {
             pkg=$1; min=$2; out=$(mktemp)
@@ -46,6 +46,7 @@ jobs:
           status=0
           check flagsmith 75 || status=1
           check app 70 || status=1
+          check passkey 85 || status=1
           exit $status
       - name: build
         run: go build -trimpath -o bin/gatecrasher ./cmd/gatecrasher

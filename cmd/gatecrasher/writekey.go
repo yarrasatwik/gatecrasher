@@ -6,10 +6,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"golang.org/x/term"
 
+	"github.com/yarrasatwik/gatecrasher/internal/audit"
 	"github.com/yarrasatwik/gatecrasher/internal/config"
+	"github.com/yarrasatwik/gatecrasher/internal/passkey"
 	"github.com/yarrasatwik/gatecrasher/internal/redact"
 	"github.com/yarrasatwik/gatecrasher/internal/writekey"
 )
@@ -193,6 +196,9 @@ func resolveWriteKey(cfg *config.Config, g *gate, ask secretReader, w io.Writer)
 			return
 		}
 		key, err := writekey.Open(f, pass)
+		if err == nil {
+			syncPasskeyRecord(dir, f, key, pass, w)
+		}
 		zeroBytes(pass)
 		if err == nil {
 			cfg.WriteAPIKey = key
@@ -203,6 +209,46 @@ func resolveWriteKey(cfg *config.Config, g *gate, ask secretReader, w io.Writer)
 		fmt.Fprintln(w, red("error: ")+safe(err.Error()))
 	}
 	disable("the passphrase was wrong " + fmt.Sprint(maxAttempts) + " times")
+}
+
+// syncPasskeyRecord keeps the passkey requirement recorded in the
+// encrypted write key in step with the audit log, while the passphrase is
+// at hand: once a passkey has been registered the file records it (bound
+// into the AES-GCM additional data, so removing the record makes the key
+// impossible to unlock), and once the last passkey was removed through the
+// web UI the record is cleared. A log that does not verify changes nothing.
+func syncPasskeyRecord(dir string, f *writekey.File, key string, pass []byte, w io.Writer) {
+	l, err := audit.Open(dir)
+	if err != nil {
+		return
+	}
+	r, err := passkey.RequirementFromLog(l)
+	if err != nil {
+		return
+	}
+	var since, note string
+	switch {
+	case r.Required && f.PasskeysRequiredSince == "":
+		t := r.Since
+		if t.IsZero() {
+			t = time.Now()
+		}
+		since = t.UTC().Format(time.RFC3339)
+		note = "now also records that Production changes need a passkey"
+	case r.Removed && f.PasskeysRequiredSince != "":
+		note = "no longer records a passkey requirement (the last passkey was removed in the web UI)"
+	default:
+		return
+	}
+	nf, err := writekey.SealRecording(key, pass, since)
+	if err == nil {
+		err = writekey.Save(dir, nf)
+	}
+	if err != nil {
+		fmt.Fprintln(w, yellow("warning: ")+"could not update the encrypted write key's passkey record: "+safe(err.Error()))
+		return
+	}
+	fmt.Fprintln(w, green("writekey")+"  "+note)
 }
 
 // plainKeyNote is the one-line note `serve` prints when the write key sits in

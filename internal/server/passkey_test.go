@@ -158,12 +158,19 @@ type pkHarness struct {
 
 func newPKHarness(t *testing.T) *pkHarness {
 	t.Helper()
+	return newPKHarnessAt(t, t.TempDir())
+}
+
+// newPKHarnessAt starts a server on the state directory dir, the way
+// gatecrasher serve does after a restart.
+func newPKHarnessAt(t *testing.T, dir string) *pkHarness {
+	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	_, port, _ := net.SplitHostPort(l.Addr().String())
-	h := &pkHarness{t: t, fb: newTestBackend(), clock: newTestClock(), dir: t.TempDir(), port: port,
+	h := &pkHarness{t: t, fb: newTestBackend(), clock: newTestClock(), dir: dir, port: port,
 		origin: "http://localhost:" + port, host: "localhost:" + port}
 	if h.log, err = audit.Open(h.dir); err != nil {
 		t.Fatal(err)
@@ -173,7 +180,8 @@ func newPKHarness(t *testing.T) *pkHarness {
 			_, err := h.log.Append(actor, action, subject, details)
 			return err
 		},
-		Announce: func(code string) { h.mu.Lock(); h.code = code; h.mu.Unlock() }})
+		Announce: func(code string) { h.mu.Lock(); h.code = code; h.mu.Unlock() },
+		Required: func() (passkey.Requirement, error) { return passkey.RecordedRequirement(h.dir, h.log) }})
 	if err != nil {
 		t.Fatal(err)
 	}
