@@ -27,7 +27,7 @@ func TestApproveRefusesProductionWhenAPasskeyIsRegistered(t *testing.T) {
 	// A real terminal, typing exactly what the old flow asked for.
 	g, _ := testGate(nil, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 	err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g)
-	if err == nil || !strings.Contains(err.Error(), "Production requires a passkey: approve in gatecrasher serve") {
+	if err == nil || !strings.Contains(err.Error(), "Production changes need a passkey: approve, apply and roll back in the web UI (gatecrasher serve)") {
 		t.Fatalf("err = %v, want the passkey refusal", err)
 	}
 	if rec := planState(t, state, prodPlan); rec.State != model.PlanPending || rec.Approval != nil {

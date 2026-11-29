@@ -578,19 +578,51 @@ func approve(ctx context.Context, args []string, g *gate) error {
 	return nil
 }
 
-// passkeyRefusal is the terminal's answer once a passkey is registered: a
-// protected environment is then approved in the web UI with the passkey, not
-// by typing in a terminal. It also refuses when the passkey requirement is
-// recorded but no passkey can be loaded, or cannot be established.
+// passkeyNeeded is the terminal's answer for a protected environment once a
+// passkey is required.
+const passkeyNeeded = "Production changes need a passkey: approve, apply and roll back in the web UI (gatecrasher serve)"
+
+// passkeyRefusal is the terminal's answer once a passkey is registered (or
+// required): a protected environment is then approved in the web UI with
+// the passkey, not by typing in a terminal. It also refuses when the passkey
+// requirement is recorded but no passkey can be loaded, or cannot be
+// established.
 func passkeyRefusal(a *app.App, env string) error {
+	return passkeyRefusalFor(a, env, "approve")
+}
+
+// passkeyRefusalFor is passkeyRefusal for one terminal action: "approve",
+// "apply" or "roll back".
+func passkeyRefusalFor(a *app.App, env, verb string) error {
 	err := a.PasskeyGate()
 	switch {
 	case err == nil:
 		return nil
 	case errors.Is(err, app.ErrPasskeyRequired):
-		return fmt.Errorf("refusing to approve a change to the protected environment %q: Production requires a passkey: approve in gatecrasher serve", env)
+		return fmt.Errorf("refusing to %s a change to the protected environment %q: %s", verb, env, passkeyNeeded)
 	}
-	return fmt.Errorf("refusing to approve a change to the protected environment %q: %w", env, err)
+	return fmt.Errorf("refusing to %s a change to the protected environment %q: %w", verb, env, err)
+}
+
+// protectedWriteRefusal is the terminal gate of apply and rollback: for a
+// plan that changes a protected environment, once a passkey is registered
+// or required, the change is made in the web UI with the passkey. The
+// refusal is written to the audit log. Unprotected plans, and installs with
+// no passkey, are unaffected. The in-process App.Apply and App.Rollback
+// below this gate are unchanged.
+func protectedWriteRefusal(a *app.App, g *gate, id, stage string) error {
+	rec, err := a.Store.Get(id)
+	if err != nil || !isProtected(a, rec.Plan) {
+		return nil // the action itself reports an unknown plan
+	}
+	verb := stage
+	if stage == "rollback" {
+		verb = "roll back"
+	}
+	if err := passkeyRefusalFor(a, rec.Plan.Environment, verb); err != nil {
+		return refusedAt(a, g, currentUser(), id, stage, err)
+	}
+	return nil
 }
 
 // isProtected reports whether a plan changes a protected environment:
@@ -601,9 +633,14 @@ func isProtected(a *app.App, p model.Plan) bool {
 
 // refused writes a refused approval to the audit log and returns err.
 func refused(a *app.App, g *gate, by, planID string, err error) error {
+	return refusedAt(a, g, by, planID, "approve", err)
+}
+
+// refusedAt writes a refused action (stage) to the audit log and returns err.
+func refusedAt(a *app.App, g *gate, by, planID, stage string, err error) error {
 	if a.Log != nil {
 		_, _ = a.Log.Append(by, audit.ActionRefuse, planID, map[string]any{
-			"stage": "approve", "channel": g.channel(), "os_user": fixes.OSUser(), "reason": err.Error(),
+			"stage": stage, "channel": g.channel(), "os_user": fixes.OSUser(), "reason": err.Error(),
 		})
 	}
 	return err
@@ -630,8 +667,12 @@ func cmdApply(ctx context.Context, args []string) error {
 	if err := fs.Parse(rest); err != nil {
 		return err
 	}
-	a, err := loadWriter(c, newGate())
+	g := newGate()
+	a, err := loadWriter(c, g)
 	if err != nil {
+		return err
+	}
+	if err := protectedWriteRefusal(a, g, id, "apply"); err != nil {
 		return err
 	}
 	rec, err := a.Apply(ctx, id)
@@ -690,8 +731,12 @@ func cmdRollback(ctx context.Context, args []string) error {
 	if err := fs.Parse(rest); err != nil {
 		return err
 	}
-	a, err := loadWriter(c, newGate())
+	g := newGate()
+	a, err := loadWriter(c, g)
 	if err != nil {
+		return err
+	}
+	if err := protectedWriteRefusal(a, g, id, "rollback"); err != nil {
 		return err
 	}
 	rec, err := a.Rollback(ctx, id, currentUser())
