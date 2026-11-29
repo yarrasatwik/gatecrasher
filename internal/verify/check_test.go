@@ -9,9 +9,9 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/model"
 )
 
-// fakeTarget is a scripted Flagsmith environment: a 10% rollout decided by
+// testTarget is a scripted Flagsmith environment: a 10% rollout decided by
 // the identifier, a trait-gated flag, and the two environment settings.
-type fakeTarget struct {
+type testTarget struct {
 	clientVisible map[string]bool   // flags the client key receives
 	rollout       map[string]bool   // identifier -> inside the rollout
 	rolloutFlag   string            // flag the rollout turns on ("" = rollout removed)
@@ -21,7 +21,7 @@ type fakeTarget struct {
 	serverErr     error
 }
 
-func (t *fakeTarget) eval(id string, traits map[string]string) map[string]string {
+func (t *testTarget) eval(id string, traits map[string]string) map[string]string {
 	out := map[string]string{"early_access_ai": "off", "premium_export": "off", "banner": "on: hello"}
 	if t.rolloutFlag != "" && t.rollout[id] {
 		out[t.rolloutFlag] = "on"
@@ -34,7 +34,7 @@ func (t *fakeTarget) eval(id string, traits map[string]string) map[string]string
 	return out
 }
 
-func (t *fakeTarget) visible(all map[string]string) map[string]string {
+func (t *testTarget) visible(all map[string]string) map[string]string {
 	out := map[string]string{}
 	for name, st := range all {
 		if t.clientVisible[name] {
@@ -44,34 +44,34 @@ func (t *fakeTarget) visible(all map[string]string) map[string]string {
 	return out
 }
 
-func (t *fakeTarget) Settings(context.Context) (Settings, error) { return t.settings, nil }
+func (t *testTarget) Settings(context.Context) (Settings, error) { return t.settings, nil }
 
-func (t *fakeTarget) ClientFlags(context.Context) (map[string]string, string, error) {
+func (t *testTarget) ClientFlags(context.Context) (map[string]string, string, error) {
 	return t.visible(t.eval("", nil)), "GET /flags/", nil
 }
 
-func (t *fakeTarget) ClientIdentify(_ context.Context, id string, traits map[string]string) (map[string]string, string, error) {
+func (t *testTarget) ClientIdentify(_ context.Context, id string, traits map[string]string) (map[string]string, string, error) {
 	if !t.settings.AllowClientTraits {
 		traits = nil
 	}
 	return t.visible(t.eval(id, traits)), "POST /identities/ " + id, nil
 }
 
-func (t *fakeTarget) ServerEvaluate(_ context.Context, id string, traits map[string]string) (map[string]string, error) {
+func (t *testTarget) ServerEvaluate(_ context.Context, id string, traits map[string]string) (map[string]string, error) {
 	if t.serverErr != nil {
 		return nil, t.serverErr
 	}
 	return t.eval(id, traits), nil
 }
 
-func (t *fakeTarget) ReplayLookup(context.Context, model.Finding) (model.Status, string, bool, error) {
+func (t *testTarget) ReplayLookup(context.Context, model.Finding) (model.Status, string, bool, error) {
 	return "", "", false, nil
 }
 
-func (t *fakeTarget) ClientSetsIdentifier() bool { return t.clientSetsID }
+func (t *testTarget) ClientSetsIdentifier() bool { return t.clientSetsID }
 
-func labTarget() *fakeTarget {
-	return &fakeTarget{
+func labTarget() *testTarget {
+	return &testTarget{
 		clientVisible: map[string]bool{"early_access_ai": true, "premium_export": true, "banner": true},
 		rollout:       map[string]bool{"gc-probe-map-9": true, RerollIdentifier(7): true},
 		rolloutFlag:   "early_access_ai",

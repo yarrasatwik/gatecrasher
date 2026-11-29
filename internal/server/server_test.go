@@ -20,17 +20,17 @@ import (
 
 type harness struct {
 	t      *testing.T
-	fb     *stubBackend
+	fb     *testBackend
 	srv    *Server
 	ts     *httptest.Server
 	client *http.Client
-	clock  *fakeClock
+	clock  *testClock
 }
 
 func newHarness(t *testing.T, mod func(*Options)) *harness {
 	t.Helper()
-	fb := newStubBackend()
-	clock := newFakeClock()
+	fb := newTestBackend()
+	clock := newTestClock()
 	opts := Options{Backend: fb, Now: clock.Now}
 	if mod != nil {
 		mod(&opts)

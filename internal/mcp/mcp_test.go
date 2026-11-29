@@ -14,17 +14,17 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/redact"
 )
 
-type stubBackend struct {
+type testBackend struct {
 	r      *model.Report
 	audits int
 }
 
-func (s *stubBackend) Audit(ctx context.Context, env string) (*model.Report, error) {
+func (s *testBackend) Audit(ctx context.Context, env string) (*model.Report, error) {
 	s.audits++
 	return s.r, nil
 }
 
-func (s *stubBackend) Latest() (*model.Report, error) {
+func (s *testBackend) Latest() (*model.Report, error) {
 	if s.r == nil {
 		return nil, errors.New("none")
 	}
@@ -66,7 +66,7 @@ func text(m map[string]any) string {
 }
 
 func TestHandshakeAndTools(t *testing.T) {
-	res := run(t, &stubBackend{r: sample()},
+	res := run(t, &testBackend{r: sample()},
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`,
 		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
@@ -94,7 +94,7 @@ func TestHandshakeAndTools(t *testing.T) {
 }
 
 func TestToolCalls(t *testing.T) {
-	b := &stubBackend{r: sample()}
+	b := &testBackend{r: sample()}
 	res := run(t, b,
 		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gatecrasher_audit","arguments":{}}}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"gatecrasher_findings","arguments":{"min_severity":"high"}}}`,
@@ -118,7 +118,7 @@ func TestOutputRedacted(t *testing.T) {
 	redact.Register("CQJFFFBP5Hk65U5vDHU3MS", "CLIENT_KEY")
 	r := sample()
 	r.Findings[0].Title = "leak CQJFFFBP5Hk65U5vDHU3MS"
-	res := run(t, &stubBackend{r: r}, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gatecrasher_findings","arguments":{}}}`)
+	res := run(t, &testBackend{r: r}, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"gatecrasher_findings","arguments":{}}}`)
 	if strings.Contains(text(res[0]), "CQJFFFBP5Hk65U5vDHU3MS") {
 		t.Fatal("key leaked through MCP output")
 	}
@@ -151,7 +151,7 @@ func TestNoToolOutputRevealsPlanIDsOrHashes(t *testing.T) {
 		f.Notes = []string{leaky}
 		f.Explanation = &model.Explanation{Title: leaky, WhatHappened: leaky, WhyItMatters: leaky, BusinessImpact: leaky, FixSummary: leaky}
 	}
-	b := &stubBackend{r: r}
+	b := &testBackend{r: r}
 	listed := run(t, b, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
 	var calls []string
 	for _, tl := range listed[0]["result"].(map[string]any)["tools"].([]any) {

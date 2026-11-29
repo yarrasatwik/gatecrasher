@@ -1,4 +1,4 @@
-// Command seed builds (or resets) the vulnerable Acme Shop lab in a running
+// Command provision builds (or resets) the vulnerable Acme Shop lab in a running
 // self-hosted Flagsmith. It never prints key values.
 package main
 
@@ -14,9 +14,9 @@ import (
 )
 
 func main() {
-	reset := flag.Bool("reset", false, "restore every planted vulnerability (lab must already be seeded)")
+	reset := flag.Bool("reset", false, "restore every planted vulnerability (lab must already be provisioned)")
 	apiURL := flag.String("api", lab.DefaultAPIURL, "Flagsmith API base URL")
-	data := flag.String("data", "", "seed data file (default lab/seed_data.yaml)")
+	data := flag.String("data", "", "provision data file (default lab/lab_data.yaml)")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -27,8 +27,8 @@ func main() {
 		DataPath: *data,
 		Log:      func(format string, args ...any) { fmt.Printf(format+"\n", args...) },
 	}
-	run := lab.Seed
-	verb := "seeded"
+	run := lab.Provision
+	verb := "provisioned"
 	if *reset {
 		run, verb = lab.Reset, "reset"
 	}

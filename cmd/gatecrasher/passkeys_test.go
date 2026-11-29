@@ -25,7 +25,7 @@ func TestApproveRefusesProductionWhenAPasskeyIsRegistered(t *testing.T) {
 	cfg, state := workspace(t)
 	writePasskeyFile(t, state)
 	// A real terminal, typing exactly what the old flow asked for.
-	g, _ := fakeGate(nil, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
+	g, _ := testGate(nil, true, true, "Production\n"+last4(t, state, prodPlan)+"\n")
 	err := approve(context.Background(), []string{prodPlan, "-config", cfg}, g)
 	if err == nil || !strings.Contains(err.Error(), "Production requires a passkey: approve in gatecrasher serve") {
 		t.Fatalf("err = %v, want the passkey refusal", err)
@@ -35,7 +35,7 @@ func TestApproveRefusesProductionWhenAPasskeyIsRegistered(t *testing.T) {
 	}
 
 	// Non-protected environments are unaffected.
-	g, _ = fakeGate(nil, true, true, "")
+	g, _ = testGate(nil, true, true, "")
 	if err := approve(context.Background(), []string{devPlan, "--confirm", "Development", "-config", cfg}, g); err != nil {
 		t.Fatalf("development approval: %v", err)
 	}

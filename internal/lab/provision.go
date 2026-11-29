@@ -14,13 +14,13 @@ import (
 // DefaultAPIURL is the self-hosted lab's API base.
 const DefaultAPIURL = "http://localhost:8000/api/v1/"
 
-// Options configures Seed and Reset. Zero values pick the repository defaults.
+// Options configures Provision and Reset. Zero values pick the repository defaults.
 type Options struct {
 	// APIURL is the Flagsmith API base (default http://localhost:8000/api/v1/).
 	APIURL string
 	// RepoRoot is the repository root; found by walking up to go.mod when empty.
 	RepoRoot string
-	// DataPath is the declared state (default <root>/lab/seed_data.yaml).
+	// DataPath is the declared state (default <root>/lab/lab_data.yaml).
 	DataPath string
 	// StatePath is the generated-credentials file (default <root>/lab/.state.json).
 	StatePath string
@@ -48,7 +48,7 @@ func (o Options) resolve() (*resolved, error) {
 		o.RepoRoot = root
 	}
 	if o.DataPath == "" {
-		o.DataPath = filepath.Join(o.RepoRoot, "lab", "seed_data.yaml")
+		o.DataPath = filepath.Join(o.RepoRoot, "lab", "lab_data.yaml")
 	}
 	if o.StatePath == "" {
 		o.StatePath = filepath.Join(o.RepoRoot, "lab", ".state.json")
@@ -81,8 +81,8 @@ func FindRepoRoot() (string, error) {
 	}
 }
 
-// seeder carries the per-run context for the idempotent convergence steps.
-type seeder struct {
+// provisioner carries the per-run context for the idempotent convergence steps.
+type provisioner struct {
 	opts  *resolved
 	api   *api
 	state *State
@@ -94,23 +94,23 @@ type seeder struct {
 	segmentIDs map[string]int
 }
 
-func (s *seeder) logf(format string, args ...any) {
+func (s *provisioner) logf(format string, args ...any) {
 	if s.opts.Log != nil {
 		s.opts.Log("%s", redact.String(fmt.Sprintf(format, args...)))
 	}
 }
 
 // changed records and logs one state change made by this run.
-func (s *seeder) changed(format string, args ...any) {
+func (s *provisioner) changed(format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
 	s.state.Changes = append(s.state.Changes, msg)
 	s.logf("  + %s", msg)
 }
 
-// Seed converges a running Flagsmith to the declared vulnerable Acme Shop
+// Provision converges a running Flagsmith to the declared vulnerable Acme Shop
 // state, creating only what is missing and correcting anything that drifted.
 // It writes the git-ignored lab/.state.json and .env. Safe to run repeatedly.
-func Seed(ctx context.Context, opts Options) (*State, error) {
+func Provision(ctx context.Context, opts Options) (*State, error) {
 	r, err := opts.resolve()
 	if err != nil {
 		return nil, err
@@ -133,7 +133,7 @@ func Seed(ctx context.Context, opts Options) (*State, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &seeder{opts: r, api: a, state: state, tagIDs: map[string]int{}, segmentIDs: map[string]int{}}
+	s := &provisioner{opts: r, api: a, state: state, tagIDs: map[string]int{}, segmentIDs: map[string]int{}}
 	state.order = r.data.Environments
 	runErr := s.run(ctx)
 	state.registerSecrets()
@@ -154,7 +154,7 @@ func Seed(ctx context.Context, opts Options) (*State, error) {
 
 // Reset restores every planted vulnerability (environment settings,
 // server-side-only flags, segment rules, flag values and targeting) so the walkthrough
-// can be recorded again. The lab must have been seeded before.
+// can be recorded again. The lab must have been provisioned before.
 func Reset(ctx context.Context, opts Options) (*State, error) {
 	r, err := opts.resolve()
 	if err != nil {
@@ -165,12 +165,12 @@ func Reset(ctx context.Context, opts Options) (*State, error) {
 		return nil, err
 	}
 	if st == nil {
-		return nil, fmt.Errorf("no lab state at %s: run the seed first", r.StatePath)
+		return nil, fmt.Errorf("no lab state at %s: run gatecrasher lab provision first", r.StatePath)
 	}
-	return Seed(ctx, opts)
+	return Provision(ctx, opts)
 }
 
-func (s *seeder) run(ctx context.Context) error {
+func (s *provisioner) run(ctx context.Context) error {
 	steps := []struct {
 		name string
 		fn   func(context.Context) error
@@ -196,7 +196,7 @@ func (s *seeder) run(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) waitReady(ctx context.Context) error {
+func (s *provisioner) waitReady(ctx context.Context) error {
 	deadline := time.Now().Add(90 * time.Second)
 	var last error
 	for time.Now().Before(deadline) {

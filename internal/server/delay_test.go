@@ -12,22 +12,22 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/model"
 )
 
-// fakeClock is the server clock in tests, so the review delay can be
+// testClock is the server clock in tests, so the review delay can be
 // crossed without sleeping.
-type fakeClock struct {
+type testClock struct {
 	mu  sync.Mutex
 	now time.Time
 }
 
-func newFakeClock() *fakeClock { return &fakeClock{now: time.Unix(1700001000, 0)} }
+func newTestClock() *testClock { return &testClock{now: time.Unix(1700001000, 0)} }
 
-func (c *fakeClock) Now() time.Time {
+func (c *testClock) Now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.now
 }
 
-func (c *fakeClock) Advance(d time.Duration) {
+func (c *testClock) Advance(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.now = c.now.Add(d)

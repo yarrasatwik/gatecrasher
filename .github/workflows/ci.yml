@@ -116,8 +116,8 @@ jobs:
           "$HOME/.local/bin/flagsmith" --version
       - name: Start self-hosted Flagsmith (official images)
         run: docker compose -f lab/compose.yaml up -d --wait
-      - name: Seed the vulnerable Acme Shop
-        run: go run ./lab/seed
+      - name: Provision the vulnerable Acme Shop
+        run: go run ./lab/provision
       - name: Export lab keys (masked)
         run: |
           while IFS='=' read -r k v; do

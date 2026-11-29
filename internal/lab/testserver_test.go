@@ -11,10 +11,10 @@ import (
 	"testing"
 )
 
-// stubFlagsmith is a small in-memory stand-in for the Flagsmith endpoints the
-// seed uses. It records every mutating request so tests can assert that a
+// testFlagsmith is a small in-memory stand-in for the Flagsmith endpoints the
+// provision uses. It records every mutating request so tests can assert that a
 // converged lab triggers none.
-type stubFlagsmith struct {
+type testFlagsmith struct {
 	mu        sync.Mutex
 	next      int
 	users     map[string]string
@@ -35,14 +35,14 @@ type stubFlagsmith struct {
 	mutations []string
 }
 
-func newStub() *stubFlagsmith {
-	return &stubFlagsmith{users: map[string]string{}, envKeys: map[string][]map[string]any{},
+func newTest() *testFlagsmith {
+	return &testFlagsmith{users: map[string]string{}, envKeys: map[string][]map[string]any{},
 		idents: map[string]map[string]map[string]any{}, traits: map[string]map[string]any{}}
 }
 
-func (f *stubFlagsmith) id() int { f.next++; return f.next }
+func (f *testFlagsmith) id() int { f.next++; return f.next }
 
-func (f *stubFlagsmith) start(t *testing.T) *httptest.Server {
+func (f *testFlagsmith) start(t *testing.T) *httptest.Server {
 	t.Helper()
 	mux := http.NewServeMux()
 	h := func(pattern string, fn func(r *http.Request, body map[string]any) (int, any)) {
@@ -101,7 +101,7 @@ func merge(dst, src map[string]any) {
 
 type handler func(pattern string, fn func(r *http.Request, body map[string]any) (int, any))
 
-func (f *stubFlagsmith) routeAuthAndOrg(h handler) {
+func (f *testFlagsmith) routeAuthAndOrg(h handler) {
 	h("POST /api/v1/auth/users/", func(_ *http.Request, b map[string]any) (int, any) {
 		if _, exists := f.users[b["email"].(string)]; exists {
 			return 400, map[string]any{"email": []string{"Email already exists. Please log in."}}
@@ -132,7 +132,7 @@ func (f *stubFlagsmith) routeAuthAndOrg(h handler) {
 	})
 }
 
-func (f *stubFlagsmith) routeProject(h handler) {
+func (f *testFlagsmith) routeProject(h handler) {
 	h("GET /api/v1/projects/", func(r *http.Request, _ map[string]any) (int, any) {
 		if r.Header.Get("Authorization") != "Api-Key "+f.orgKey {
 			return 401, map[string]string{}
@@ -208,13 +208,13 @@ func (f *stubFlagsmith) routeProject(h handler) {
 	})
 }
 
-func (f *stubFlagsmith) addBaseState(env, feature map[string]any) {
+func (f *testFlagsmith) addBaseState(env, feature map[string]any) {
 	f.states = append(f.states, map[string]any{"id": f.id(), "feature": feature["id"], "environment": env["id"],
 		"enabled": feature["default_enabled"], "feature_state_value": feature["initial_value"],
 		"feature_segment": nil, "identity": nil, "multivariate_feature_state_values": []any{}})
 }
 
-func (f *stubFlagsmith) routeFeatures(h handler) {
+func (f *testFlagsmith) routeFeatures(h handler) {
 	h("GET /api/v1/projects/{p}/features/", func(*http.Request, map[string]any) (int, any) { return 200, page(f.features) })
 	h("POST /api/v1/projects/{p}/features/", func(_ *http.Request, b map[string]any) (int, any) {
 		b["id"] = f.id()
@@ -248,7 +248,7 @@ func nonNilSlice(v any) any {
 	return v
 }
 
-func (f *stubFlagsmith) routeEnvState(h handler) {
+func (f *testFlagsmith) routeEnvState(h handler) {
 	h("GET /api/v1/environments/{key}/featurestates/", func(r *http.Request, _ map[string]any) (int, any) {
 		return 200, page(filter(f.statesFor(r.PathValue("key")), "feature", r.URL.Query().Get("feature")))
 	})
@@ -289,7 +289,7 @@ func (f *stubFlagsmith) routeEnvState(h handler) {
 	f.routeExperiments(h)
 }
 
-func (f *stubFlagsmith) envByKey(key string) map[string]any {
+func (f *testFlagsmith) envByKey(key string) map[string]any {
 	for _, e := range f.envs {
 		if e["api_key"] == key {
 			return e
@@ -298,11 +298,11 @@ func (f *stubFlagsmith) envByKey(key string) map[string]any {
 	return nil
 }
 
-func (f *stubFlagsmith) statesFor(key string) []map[string]any {
+func (f *testFlagsmith) statesFor(key string) []map[string]any {
 	return filter(f.states, "environment", f.envByKey(key)["id"])
 }
 
-func (f *stubFlagsmith) ensureIdentity(key, ident string) {
+func (f *testFlagsmith) ensureIdentity(key, ident string) {
 	if f.idents[key] == nil {
 		f.idents[key] = map[string]map[string]any{}
 	}
@@ -311,7 +311,7 @@ func (f *stubFlagsmith) ensureIdentity(key, ident string) {
 	}
 }
 
-func (f *stubFlagsmith) traitList(key, ident string) []map[string]any {
+func (f *testFlagsmith) traitList(key, ident string) []map[string]any {
 	out := []map[string]any{}
 	for k, v := range f.traits[key+"|"+ident] {
 		out = append(out, map[string]any{"trait_key": k, "trait_value": v})
@@ -319,7 +319,7 @@ func (f *stubFlagsmith) traitList(key, ident string) []map[string]any {
 	return out
 }
 
-func (f *stubFlagsmith) routeIdentityOverrides(h handler) {
+func (f *testFlagsmith) routeIdentityOverrides(h handler) {
 	h("GET /api/v1/environments/{key}/identities/", func(r *http.Request, _ map[string]any) (int, any) {
 		out := []map[string]any{}
 		for ident, row := range f.idents[r.PathValue("key")] {
@@ -344,7 +344,7 @@ func (f *stubFlagsmith) routeIdentityOverrides(h handler) {
 	})
 }
 
-func (f *stubFlagsmith) routeExperiments(h handler) {
+func (f *testFlagsmith) routeExperiments(h handler) {
 	h("GET /api/v1/environments/{key}/experiments/", func(r *http.Request, _ map[string]any) (int, any) {
 		return 200, page(filter(f.exps, "env", r.PathValue("key")))
 	})

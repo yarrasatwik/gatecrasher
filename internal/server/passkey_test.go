@@ -139,11 +139,11 @@ func (a *softAuth) assertWith(challenge string, counter uint32) map[string]any {
 
 type pkHarness struct {
 	t      *testing.T
-	fb     *stubBackend
+	fb     *testBackend
 	srv    *Server
 	ts     *httptest.Server
 	client *http.Client
-	clock  *fakeClock
+	clock  *testClock
 	mgr    *passkey.Manager
 	dir    string
 	port   string
@@ -163,7 +163,7 @@ func newPKHarness(t *testing.T) *pkHarness {
 		t.Fatal(err)
 	}
 	_, port, _ := net.SplitHostPort(l.Addr().String())
-	h := &pkHarness{t: t, fb: newStubBackend(), clock: newFakeClock(), dir: t.TempDir(), port: port,
+	h := &pkHarness{t: t, fb: newTestBackend(), clock: newTestClock(), dir: t.TempDir(), port: port,
 		origin: "http://localhost:" + port, host: "localhost:" + port}
 	if h.log, err = audit.Open(h.dir); err != nil {
 		t.Fatal(err)

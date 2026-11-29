@@ -37,9 +37,9 @@ func fixture() (testdoc.Doc, []flagsmith.Segment) {
 	return d, d.AdminSegments()
 }
 
-// stubSDK serves POST identities/ from the given engine; tamper may alter the
+// testSDK serves POST identities/ from the given engine; tamper may alter the
 // flags before they are returned.
-func stubSDK(t *testing.T, eng *flagsmith.Engine, tamper func(id string, flags flagsmith.Flags)) *flagsmith.SDK {
+func testSDK(t *testing.T, eng *flagsmith.Engine, tamper func(id string, flags flagsmith.Flags)) *flagsmith.SDK {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -80,7 +80,7 @@ func TestRunAgreesWithFaithfulLive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := parity.Run(context.Background(), eng, stubSDK(t, eng, nil), 300, segs)
+	res, err := parity.Run(context.Background(), eng, testSDK(t, eng, nil), 300, segs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestRunReportsMismatches(t *testing.T) {
 			flags["premium"] = f
 		}
 	}
-	res, err := parity.Run(context.Background(), eng, stubSDK(t, eng, tamper), 300, segs)
+	res, err := parity.Run(context.Background(), eng, testSDK(t, eng, tamper), 300, segs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +133,7 @@ func TestRunStopsWhenCancelled(t *testing.T) {
 	eng, _ := flagsmith.NewEngine(d.JSON())
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	res, err := parity.Run(ctx, eng, stubSDK(t, eng, nil), 50, segs)
+	res, err := parity.Run(ctx, eng, testSDK(t, eng, nil), 50, segs)
 	if err == nil || res.Checked == 50 {
 		t.Fatalf("cancelled run should stop early: %+v err=%v", res, err)
 	}
@@ -154,12 +154,12 @@ func TestRunLiveModelsLockedDownEnvironment(t *testing.T) {
 			}
 		}
 	}
-	naive, err := parity.Run(context.Background(), eng, stubSDK(t, eng, lockedDown), 100, segs)
+	naive, err := parity.Run(context.Background(), eng, testSDK(t, eng, lockedDown), 100, segs)
 	if err != nil || naive.Agreed == 100 {
 		t.Fatalf("without the live rules the check must disagree: %+v err=%v", naive, err)
 	}
 	live := parity.Live{IgnoresClientTraits: true, ServerOnly: map[string]bool{"premium": true}}
-	res, err := parity.RunLive(context.Background(), eng, stubSDK(t, eng, lockedDown), 100, segs, live)
+	res, err := parity.RunLive(context.Background(), eng, testSDK(t, eng, lockedDown), 100, segs, live)
 	if err != nil || res.Checked != 100 || res.Agreed != 100 {
 		t.Fatalf("want 100/100 with the live rules, got %+v err=%v", res, err)
 	}

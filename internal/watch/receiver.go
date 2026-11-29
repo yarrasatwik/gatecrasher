@@ -140,9 +140,9 @@ func (r *Receiver) Close() {
 	}
 }
 
-// Seed replaces the set of finding IDs treated as already known, normally
+// Prime replaces the set of finding IDs treated as already known, normally
 // with the findings of the baseline audit, so only new ones raise alerts.
-func (r *Receiver) Seed(ids []string) {
+func (r *Receiver) Prime(ids []string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.known = make(map[string]struct{}, len(ids))

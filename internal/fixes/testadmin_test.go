@@ -22,13 +22,13 @@ import (
 
 const (
 	testEnvKey = "clientkey0123456789"
-	testOrgKey = "ABCDEFGH.0123456789abcdef0123456789abcdef" // gatecrasher:allow-secret (stub test key)
+	testOrgKey = "ABCDEFGH.0123456789abcdef0123456789abcdef" // gatecrasher:allow-secret (test key)
 )
 
-// stubAdmin is a stateful in-memory Flagsmith Admin API. The environment
+// testAdmin is a stateful in-memory Flagsmith Admin API. The environment
 // document lags behind writes by docLag document reads, modelling
 // propagation delay.
-type stubAdmin struct {
+type testAdmin struct {
 	mu                 sync.Mutex
 	env                map[string]any
 	docEnv             map[string]any
@@ -46,8 +46,8 @@ type stubAdmin struct {
 	docOmitsServerOnly bool
 }
 
-func newStubAdmin() *stubAdmin {
-	f := &stubAdmin{
+func newTestAdmin() *testAdmin {
+	f := &testAdmin{
 		env: map[string]any{
 			"id": float64(1), "name": "Production", "api_key": testEnvKey, "project": float64(1),
 			"allow_client_traits": true, "hide_sensitive_data": false, "use_v2_feature_versioning": false,
@@ -88,32 +88,32 @@ func cloneFeatures(m map[int]map[string]any) map[int]map[string]any {
 }
 
 // set changes live state out of band (a human editing in the dashboard).
-func (f *stubAdmin) set(field string, v any) {
+func (f *testAdmin) set(field string, v any) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.env[field] = v
 	f.docEnv[field] = v
 }
 
-func (f *stubAdmin) get(field string) any {
+func (f *testAdmin) get(field string) any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.env[field]
 }
 
-func (f *stubAdmin) featureField(id int, field string) any {
+func (f *testAdmin) featureField(id int, field string) any {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.features[id][field]
 }
 
-func (f *stubAdmin) writeLog() []string {
+func (f *testAdmin) writeLog() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.writes...)
 }
 
-func (f *stubAdmin) syncDoc() {
+func (f *testAdmin) syncDoc() {
 	if f.lagLeft > 0 {
 		f.lagLeft--
 		return
@@ -134,7 +134,7 @@ var (
 	reFeature   = regexp.MustCompile(`^projects/1/features/(\d+)/$`)
 )
 
-func (f *stubAdmin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (f *testAdmin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !strings.HasPrefix(r.Header.Get("Authorization"), "Api-Key ") {
@@ -164,7 +164,7 @@ func (f *stubAdmin) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(out)
 }
 
-func (f *stubAdmin) route(method, path string, q url.Values, body map[string]any) (any, int) {
+func (f *testAdmin) route(method, path string, q url.Values, body map[string]any) (any, int) {
 	if m := reEnvRoot.FindStringSubmatch(path); m != nil {
 		return f.objectRoute(method, f.env, body, true), 0
 	}
@@ -195,7 +195,7 @@ func (f *stubAdmin) route(method, path string, q url.Values, body map[string]any
 	return f.versionRoute(method, path, body)
 }
 
-func (f *stubAdmin) versionRoute(method, path string, body map[string]any) (any, int) {
+func (f *testAdmin) versionRoute(method, path string, body map[string]any) (any, int) {
 	if m := reVersions.FindStringSubmatch(path); m != nil && method == http.MethodPost {
 		uuid := fmt.Sprintf("ver-%d", len(f.versions)+1)
 		f.versions[uuid] = map[int]map[string]any{100: {"id": float64(100), "feature": float64(atoi(m[2])), "enabled": false, "feature_state_value": "off"},
@@ -228,7 +228,7 @@ func (f *stubAdmin) versionRoute(method, path string, body map[string]any) (any,
 	return map[string]any{"detail": "not found: " + path}, http.StatusNotFound
 }
 
-func (f *stubAdmin) objectRoute(method string, obj map[string]any, body map[string]any, isEnv bool) any {
+func (f *testAdmin) objectRoute(method string, obj map[string]any, body map[string]any, isEnv bool) any {
 	if method == http.MethodPatch {
 		for k, v := range body {
 			obj[k] = v
@@ -238,7 +238,7 @@ func (f *stubAdmin) objectRoute(method string, obj map[string]any, body map[stri
 	return obj
 }
 
-func (f *stubAdmin) document() map[string]any {
+func (f *testAdmin) document() map[string]any {
 	doc := clone(f.docEnv)
 	var states []any
 	for _, id := range []int{5, 6} {
@@ -262,10 +262,10 @@ func atoi(s string) int {
 	return n
 }
 
-// harness bundles the stub, a real flagsmith.Admin client pointed at it,
+// harness bundles the test, a real flagsmith.Admin client pointed at it,
 // and an audit-enabled store.
 type harness struct {
-	stub  *stubAdmin
+	test  *testAdmin
 	admin *flagsmith.Admin
 	store *Store
 	log   *audit.Log
@@ -273,8 +273,8 @@ type harness struct {
 
 func newHarness(t *testing.T) *harness {
 	t.Helper()
-	stub := newStubAdmin()
-	srv := httptest.NewServer(stub)
+	test := newTestAdmin()
+	srv := httptest.NewServer(test)
 	t.Cleanup(srv.Close)
 	u, _ := url.Parse(srv.URL)
 	client := httpx.New(scope.MustNew(nil, []string{u.Host}), httpx.WithRetries(0), httpx.WithTimeout(5*time.Second))
@@ -288,7 +288,7 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	store.Audit = log
-	return &harness{stub: stub, admin: flagsmith.NewAdmin(client, srv.URL+"/api/v1/", testOrgKey), store: store, log: log}
+	return &harness{test: test, admin: flagsmith.NewAdmin(client, srv.URL+"/api/v1/", testOrgKey), store: store, log: log}
 }
 
 func (h *harness) planner(repo string) *Planner {

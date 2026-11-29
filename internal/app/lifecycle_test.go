@@ -46,7 +46,7 @@ func statusOf(r *model.Report, id string) model.Status {
 }
 
 func TestLifecycleAuditPlanApproveApplyVerifyRollback(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 
@@ -116,7 +116,7 @@ func TestLifecycleAuditPlanApproveApplyVerifyRollback(t *testing.T) {
 		t.Fatalf("applied = %+v", applied)
 	}
 	if s.envBool("allow_client_traits") || !s.envBool("hide_sensitive_data") {
-		t.Fatalf("stub env not fixed: traits=%v hide=%v", s.envBool("allow_client_traits"), s.envBool("hide_sensitive_data"))
+		t.Fatalf("test env not fixed: traits=%v hide=%v", s.envBool("allow_client_traits"), s.envBool("hide_sensitive_data"))
 	}
 
 	// verify: every addressed finding is BLOCKED and the report agrees.
@@ -199,7 +199,7 @@ func linkedFinding(t *testing.T, r *model.Report, typ model.FindingType) string 
 }
 
 func TestServerOnlyFixApplyVerifyRollback(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 	r := auditAndSave(t, a)
@@ -231,7 +231,7 @@ func TestServerOnlyFixApplyVerifyRollback(t *testing.T) {
 }
 
 func TestStalePlanIsRefused(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 	r := auditAndSave(t, a)
@@ -267,7 +267,7 @@ func TestStalePlanIsRefused(t *testing.T) {
 }
 
 func TestRejectAndSinglePlan(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
 	r := auditAndSave(t, a)
@@ -302,7 +302,7 @@ func TestRejectAndSinglePlan(t *testing.T) {
 // HIDDEN: a flag that is Server-side only keeps its engine-proven rollout
 // finding open as HIDDEN (not fixed, not gone), and verify keeps saying so.
 func TestHiddenFindingSurvivesServerOnlyFlag(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	s.features[4]["is_server_key_only"] = true // early_access_ai
 	a := newTestApp(t, s, nil)
 	ctx := context.Background()
@@ -334,7 +334,7 @@ func TestHiddenFindingSurvivesServerOnlyFlag(t *testing.T) {
 }
 
 func TestBackendDrivesTheWholeLifecycle(t *testing.T) {
-	s := newStubFlagsmith(t)
+	s := newTestFlagsmith(t)
 	a := newTestApp(t, s, nil)
 	b := &Backend{A: a, Audit: AuditOptions{Inside: true}}
 	ctx := context.Background()

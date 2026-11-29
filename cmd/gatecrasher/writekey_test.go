@@ -66,7 +66,7 @@ func TestWriteKeyIsLoadedOnlyForAPersonAtATerminal(t *testing.T) {
 		t.Fatal("load (audit, ci, mcp, watch, plan, report, parity) read the write key")
 	}
 
-	person, _ := fakeGate(nil, true, true, "")
+	person, _ := testGate(nil, true, true, "")
 	if a, err = loadWriter(c, person); err != nil || a.Cfg.WriteAPIKey != testWriteKey {
 		t.Fatalf("a person at a terminal must get the write key (err %v)", err)
 	}
@@ -108,6 +108,6 @@ func TestServeNotesWhenKeysAreNotSplit(t *testing.T) {
 }
 
 func mustGate(env map[string]string, stdinTTY, stdoutTTY bool) *gate {
-	g, _ := fakeGate(env, stdinTTY, stdoutTTY, "")
+	g, _ := testGate(env, stdinTTY, stdoutTTY, "")
 	return g
 }

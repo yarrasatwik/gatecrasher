@@ -26,7 +26,7 @@ func prodRecord(t *testing.T, a *App, id string) {
 }
 
 func TestProductionApprovalNeedsThePasskeyChannelOnceRegistered(t *testing.T) {
-	a := newTestApp(t, newStubFlagsmith(t), nil)
+	a := newTestApp(t, newTestFlagsmith(t), nil)
 	prodRecord(t, a, "plan-aaaa0001")
 	prodRecord(t, a, "plan-aaaa0002")
 

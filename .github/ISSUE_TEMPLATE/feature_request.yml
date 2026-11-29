@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest a new check, fix or integration
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want Gatecrasher to find or fix?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How should it work?

@@ -19,8 +19,8 @@ import (
 )
 
 const (
-	stubOrgKey    = "stub-org-key-for-app-tests"
-	stubClientKey = "REDACTED_PRODUCTION_CLIENT_KEY"
+	labOrgKey    = "test-org-key-for-app-tests"
+	testClientKey = "REDACTED_PRODUCTION_CLIENT_KEY"
 )
 
 func fixtureBytes(t testing.TB, name string) []byte {
@@ -41,12 +41,12 @@ func fixtureMap(t testing.TB, name string) map[string]any {
 	return m
 }
 
-// stubFlagsmith is a stateful in-memory Flagsmith built from the recorded
+// testFlagsmith is a stateful in-memory Flagsmith built from the recorded
 // fixtures: the Admin API, the public Flags/Identities API and the
 // environment document. The environment settings and the features'
 // "Server-side only" switch are writable, and the public API honours them
 // the way Flagsmith does.
-type stubFlagsmith struct {
+type testFlagsmith struct {
 	t   testing.TB
 	srv *httptest.Server
 
@@ -62,8 +62,8 @@ type stubFlagsmith struct {
 
 var featPathRe = regexp.MustCompile(`^projects/1/features/(\d+)/$`)
 
-func newStubFlagsmith(t testing.TB) *stubFlagsmith {
-	s := &stubFlagsmith{t: t, features: map[int]map[string]any{}}
+func newTestFlagsmith(t testing.TB) *testFlagsmith {
+	s := &testFlagsmith{t: t, features: map[int]map[string]any{}}
 	s.env = fixtureMap(t, "environment_settings")
 	s.doc = fixtureMap(t, "environment_document")
 	eng, err := flagsmith.NewEngine(fixtureBytes(t, "environment_document"))
@@ -80,27 +80,27 @@ func newStubFlagsmith(t testing.TB) *stubFlagsmith {
 	return s
 }
 
-func (s *stubFlagsmith) apiURL() string { return s.srv.URL + "/api/v1/" }
+func (s *testFlagsmith) apiURL() string { return s.srv.URL + "/api/v1/" }
 
-func (s *stubFlagsmith) host() string {
+func (s *testFlagsmith) host() string {
 	u, _ := url.Parse(s.srv.URL)
 	return u.Host
 }
 
-func (s *stubFlagsmith) setEnv(k string, v any) {
+func (s *testFlagsmith) setEnv(k string, v any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.env[k] = v
 }
 
-func (s *stubFlagsmith) envBool(k string) bool {
+func (s *testFlagsmith) envBool(k string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	b, _ := s.env[k].(bool)
 	return b
 }
 
-func (s *stubFlagsmith) writeLog() []string {
+func (s *testFlagsmith) writeLog() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]string(nil), s.writes...)
@@ -114,7 +114,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 // served reports the flags a client key receives, honouring "Server-side
 // only" features.
-func (s *stubFlagsmith) served(flags flagsmith.Flags) []map[string]any {
+func (s *testFlagsmith) served(flags flagsmith.Flags) []map[string]any {
 	var out []map[string]any
 	for _, name := range flags.Names() {
 		for id, f := range s.features {
@@ -141,11 +141,11 @@ func (s *stubFlagsmith) served(flags flagsmith.Flags) []map[string]any {
 	return out
 }
 
-func (s *stubFlagsmith) handle(w http.ResponseWriter, r *http.Request) {
+func (s *testFlagsmith) handle(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p := strings.TrimPrefix(r.URL.Path, "/api/v1/")
-	key := stubClientKey
+	key := testClientKey
 
 	// Public SDK API.
 	switch {
@@ -188,7 +188,7 @@ func (s *stubFlagsmith) handle(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "boom", 500)
 		return
 	}
-	if r.Header.Get("Authorization") != "Api-Key "+stubOrgKey {
+	if r.Header.Get("Authorization") != "Api-Key "+labOrgKey {
 		writeJSON(w, 401, map[string]string{"detail": "Invalid API key"})
 		return
 	}
@@ -245,7 +245,7 @@ func (s *stubFlagsmith) handle(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *stubFlagsmith) docWithSettings() map[string]any {
+func (s *testFlagsmith) docWithSettings() map[string]any {
 	d := map[string]any{}
 	for k, v := range s.doc {
 		d[k] = v
@@ -256,18 +256,18 @@ func (s *stubFlagsmith) docWithSettings() map[string]any {
 	return d
 }
 
-func (s *stubFlagsmith) raw(w http.ResponseWriter, name string) {
+func (s *testFlagsmith) raw(w http.ResponseWriter, name string) {
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(fixtureBytes(s.t, name))
 }
 
-func (s *stubFlagsmith) rawStatus(w http.ResponseWriter, name string) { s.raw(w, name) }
+func (s *testFlagsmith) rawStatus(w http.ResponseWriter, name string) { s.raw(w, name) }
 
-func (s *stubFlagsmith) write(w http.ResponseWriter, r *http.Request, p string, body []byte) {
+func (s *testFlagsmith) write(w http.ResponseWriter, r *http.Request, p string, body []byte) {
 	var patch map[string]any
 	_ = json.Unmarshal(body, &patch)
 	switch {
-	case p == "environments/"+stubClientKey+"/" && (r.Method == "PATCH" || r.Method == "PUT"):
+	case p == "environments/"+testClientKey+"/" && (r.Method == "PATCH" || r.Method == "PUT"):
 		for k, v := range patch {
 			s.env[k] = v
 		}
@@ -289,16 +289,16 @@ func (s *stubFlagsmith) write(w http.ResponseWriter, r *http.Request, p string, 
 	}
 }
 
-// newTestApp builds an App wired to the stub with every state directory in
+// newTestApp builds an App wired to the test with every state directory in
 // t.TempDir(). The AI is off, so every explanation is deterministic.
-func newTestApp(t testing.TB, s *stubFlagsmith, mutate func(*config.Config)) *App {
+func newTestApp(t testing.TB, s *testFlagsmith, mutate func(*config.Config)) *App {
 	t.Helper()
 	dir := t.TempDir()
 	cfg := &config.Config{
 		Flagsmith: config.Flagsmith{APIURL: s.apiURL(), AllowedAPIHosts: []string{s.host()}, Project: "Acme Shop",
 			Environments: []string{"Production"}},
 		StateDir: filepath.Join(dir, "state"), ReportDir: filepath.Join(dir, "reports"), AI: config.AISettings{Provider: "off"},
-		PropagationTimeoutS: 20, OrgAPIKey: stubOrgKey,
+		PropagationTimeoutS: 20, OrgAPIKey: labOrgKey,
 		Probes: config.Probes{RatePerSec: 5000},
 	}
 	cfg.Defaults()
@@ -315,7 +315,7 @@ func newTestApp(t testing.TB, s *stubFlagsmith, mutate func(*config.Config)) *Ap
 	return a
 }
 
-func (s *stubFlagsmith) featureField(id int, k string) any {
+func (s *testFlagsmith) featureField(id int, k string) any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.features[id][k]

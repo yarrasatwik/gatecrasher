@@ -317,7 +317,7 @@ func TestReceiverAlertsOnlyForNewFindings(t *testing.T) {
 	r := newTestReceiver(t, rec, nil)
 	ch, cancel := r.Subscribe()
 	defer cancel()
-	r.Seed([]string{"GC-0"})
+	r.Prime([]string{"GC-0"})
 
 	post(t, r, flagBody, signed(flagBody))
 	wait(t, rec.done)

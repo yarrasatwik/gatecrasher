@@ -13,10 +13,10 @@ import (
 )
 
 // cmdLab manages the self-hosted Flagsmith lab: official images via Docker
-// Compose plus the deliberately vulnerable "Acme Shop" seed.
+// Compose plus the deliberately vulnerable "Acme Shop" project.
 func cmdLab(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: gatecrasher lab up|seed|reset|down|nuke")
+		return errors.New("usage: gatecrasher lab up|provision|reset|down|nuke")
 	}
 	root, err := lab.FindRepoRoot()
 	if err != nil {
@@ -30,12 +30,12 @@ func cmdLab(ctx context.Context, args []string) error {
 		if err := docker(ctx, "compose", "-f", compose, "up", "-d", "--wait"); err != nil {
 			return err
 		}
-		fmt.Printf("  Flagsmith is up at http://localhost:8000 (%.0fs). Next: gatecrasher lab seed\n", time.Since(start).Seconds())
-	case "seed", "reset":
+		fmt.Printf("  Flagsmith is up at http://localhost:8000 (%.0fs). Next: gatecrasher lab provision\n", time.Since(start).Seconds())
+	case "provision", "reset":
 		opts := lab.Options{RepoRoot: root, Log: logf}
 		var st *lab.State
-		if args[0] == "seed" {
-			st, err = lab.Seed(ctx, opts)
+		if args[0] == "provision" {
+			st, err = lab.Provision(ctx, opts)
 		} else {
 			st, err = lab.Reset(ctx, opts)
 		}
@@ -46,7 +46,7 @@ func cmdLab(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		verb := map[string]string{"seed": "seeded", "reset": "reset"}[args[0]]
+		verb := map[string]string{"provision": "provisioned", "reset": "reset"}[args[0]]
 		fmt.Printf("  Acme Shop lab %s: %d change(s), live after %.1fs. Keys are in .env (git-ignored).\n", verb, len(st.Changes), took.Seconds())
 		fmt.Println(dim("  next: go run ./lab/shop   then   gatecrasher audit"))
 	case "down":
@@ -54,7 +54,7 @@ func cmdLab(ctx context.Context, args []string) error {
 	case "nuke":
 		return docker(ctx, "compose", "-f", compose, "down", "-v")
 	default:
-		return fmt.Errorf("unknown lab command %q (want up|seed|reset|down|nuke)", args[0])
+		return fmt.Errorf("unknown lab command %q (want up|provision|reset|down|nuke)", args[0])
 	}
 	return nil
 }

@@ -7,13 +7,13 @@ import (
 	"testing"
 )
 
-func repoSeedData(t *testing.T) string {
+func repoLabData(t *testing.T) string {
 	t.Helper()
-	return filepath.Join("..", "..", "lab", "seed_data.yaml")
+	return filepath.Join("..", "..", "lab", "lab_data.yaml")
 }
 
-func TestShippedSeedDataMatchesSpec(t *testing.T) {
-	d, err := LoadData(repoSeedData(t))
+func TestShippedLabDataMatchesSpec(t *testing.T) {
+	d, err := LoadData(repoLabData(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,8 +66,8 @@ func TestShippedSeedDataMatchesSpec(t *testing.T) {
 	}
 }
 
-func TestSeedDataHasNoLiteralSecret(t *testing.T) {
-	d, err := LoadData(repoSeedData(t))
+func TestLabDataHasNoLiteralSecret(t *testing.T) {
+	d, err := LoadData(repoLabData(t))
 	if err != nil {
 		t.Fatal(err)
 	}

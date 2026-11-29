@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// WaitLive blocks until the live SDK API serves the seeded state in every
+// WaitLive blocks until the live SDK API serves the provisioned state in every
 // environment: a transient identity with plan=gold must receive
 // premium_export. Flagsmith's SDK endpoints can serve a cached environment
 // for several seconds after a write; waiting here makes the very next audit

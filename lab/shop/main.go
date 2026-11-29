@@ -45,7 +45,7 @@ func main() {
 		http:      &http.Client{Timeout: 10 * time.Second},
 	}
 	if s.clientKey == "" || s.serverKey == "" {
-		log.Fatal("Production keys missing from .env: run `go run ./lab/seed` first")
+		log.Fatal("Production keys missing from .env: run `go run ./lab/provision` first")
 	}
 	addr := ":3030"
 	if v := os.Getenv("SHOP_ADDR"); v != "" {

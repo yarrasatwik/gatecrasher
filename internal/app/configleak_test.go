@@ -27,7 +27,7 @@ func TestEveryReportableCategoryHasALeakType(t *testing.T) {
 // while a real credential stays CRITICAL.
 func TestConfigLeakSeverityFromDetector(t *testing.T) {
 	flags := []model.FlagView{
-		{Name: "correlation_seed", RawValue: "q8Zx3Lk9PwR2tYv7NmB4cJd1"},
+		{Name: "correlation_salt", RawValue: "q8Zx3Lk9PwR2tYv7NmB4cJd1"},
 		{Name: "payment_config", RawValue: `{"provider":"acmepay","api_secret":"acme_live_9e107d9d372bb6826bd81d3542a419d6","webhook":"https://internal.acmeshop.dev/pay"}`},
 		{Name: "build_commit", RawValue: "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12"},
 		{Name: "stripe_key", RawValue: "pk_live_51H8xYzAbCdEfGhIjKlMnOpQr"},

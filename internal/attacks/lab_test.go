@@ -14,7 +14,7 @@ import (
 	"github.com/yarrasatwik/gatecrasher/internal/model"
 )
 
-// Opt-in smoke test for the seeded local lab. Never seeds or resets its settings.
+// Opt-in smoke test for the provisioned local lab. Never provisions or resets its settings.
 func TestLocalLab(t *testing.T) {
 	if os.Getenv("GATECRASHER_ATTACKS_LAB") != "1" {
 		t.Skip("set GATECRASHER_ATTACKS_LAB=1 to probe the configured local lab")
@@ -25,7 +25,7 @@ func TestLocalLab(t *testing.T) {
 	}
 	state, err := labstate.LoadState("../../lab/.state.json")
 	if err != nil || state == nil {
-		t.Fatal("seeded local lab state is required")
+		t.Fatal("provisioned local lab state is required")
 	}
 	sdk := flagsmith.NewSDK(httpx.New(cfg.Lock(), httpx.WithRate(60), httpx.WithRetries(0)), cfg.Flagsmith.APIURL, state.Environments["Production"].ClientKey)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

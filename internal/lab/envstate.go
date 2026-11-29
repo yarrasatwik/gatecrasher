@@ -44,7 +44,7 @@ func (st apiState) segmentLink() int {
 	return 0
 }
 
-// valueString renders a feature-state value the way seed data declares it.
+// valueString renders a feature-state value the way provision data declares it.
 func valueString(v any) string {
 	switch t := v.(type) {
 	case nil:
@@ -76,7 +76,7 @@ type apiExperiment struct {
 	} `json:"feature"`
 }
 
-func (s *seeder) ensureEnvironmentState(ctx context.Context) error {
+func (s *provisioner) ensureEnvironmentState(ctx context.Context) error {
 	for _, envName := range s.opts.data.Environments {
 		env := s.state.Environments[envName]
 		for _, f := range s.opts.data.Features {
@@ -88,7 +88,7 @@ func (s *seeder) ensureEnvironmentState(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) ensureFeatureInEnv(ctx context.Context, envName string, env EnvState, f FeatureData) error {
+func (s *provisioner) ensureFeatureInEnv(ctx context.Context, envName string, env EnvState, f FeatureData) error {
 	feat := s.features[f.Name]
 	states, err := list[apiState](ctx, s.api, s.admin, fmt.Sprintf("environments/%s/featurestates/?feature=%d&page_size=100", env.ClientKey, feat.ID))
 	if err != nil {
@@ -119,7 +119,7 @@ func (s *seeder) ensureFeatureInEnv(ctx context.Context, envName string, env Env
 	return nil
 }
 
-func (s *seeder) ensureBaseState(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, states []apiState) error {
+func (s *provisioner) ensureBaseState(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, states []apiState) error {
 	var base *apiState
 	for i := range states {
 		if !states[i].hasIdentity() && states[i].segmentLink() == 0 {
@@ -153,7 +153,7 @@ func (s *seeder) ensureBaseState(ctx context.Context, envName string, env EnvSta
 }
 
 // variantDrift returns the multivariate allocation body when it differs.
-func (s *seeder) variantDrift(f FeatureData, feat apiFeature, base apiState) []apiMVState {
+func (s *provisioner) variantDrift(f FeatureData, feat apiFeature, base apiState) []apiMVState {
 	want := make([]apiMVState, 0, len(f.Variants))
 	for _, v := range f.Variants {
 		for _, o := range feat.MVOptions {
@@ -174,7 +174,7 @@ func (s *seeder) variantDrift(f FeatureData, feat apiFeature, base apiState) []a
 	return nil
 }
 
-func (s *seeder) ensureSegmentOverride(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, o SegmentOverrideData, states []apiState) error {
+func (s *provisioner) ensureSegmentOverride(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, o SegmentOverrideData, states []apiState) error {
 	segID := s.segmentIDs[o.Segment]
 	links, err := list[apiFeatureSegment](ctx, s.api, s.admin, fmt.Sprintf("features/feature-segments/?environment=%d&feature=%d", env.ID, feat.ID))
 	if err != nil {
@@ -220,7 +220,7 @@ func (s *seeder) ensureSegmentOverride(ctx context.Context, envName string, env 
 	return nil
 }
 
-func (s *seeder) ensureIdentityOverride(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, o IdentityOverrideData) error {
+func (s *provisioner) ensureIdentityOverride(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature, o IdentityOverrideData) error {
 	idents, err := list[apiIdentity](ctx, s.api, s.admin, fmt.Sprintf("environments/%s/identities/?q=%s", env.ClientKey, url.QueryEscape(o.Identifier)))
 	if err != nil {
 		return err
@@ -260,7 +260,7 @@ func (s *seeder) ensureIdentityOverride(ctx context.Context, envName string, env
 }
 
 // runningExperiment reports whether an experiment currently runs on a feature.
-func (s *seeder) runningExperiment(ctx context.Context, env EnvState, featureID int) (bool, error) {
+func (s *provisioner) runningExperiment(ctx context.Context, env EnvState, featureID int) (bool, error) {
 	exps, err := list[apiExperiment](ctx, s.api, s.admin, "environments/"+env.ClientKey+"/experiments/")
 	if err != nil {
 		return false, err
@@ -275,7 +275,7 @@ func (s *seeder) runningExperiment(ctx context.Context, env EnvState, featureID 
 
 // ensureExperiment makes sure a Flagsmith Experimentation experiment exists
 // and is running on the multivariate feature. Experiments are per environment.
-func (s *seeder) ensureExperiment(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature) error {
+func (s *provisioner) ensureExperiment(ctx context.Context, envName string, env EnvState, f FeatureData, feat apiFeature) error {
 	base := "environments/" + env.ClientKey + "/experiments/"
 	exps, err := list[apiExperiment](ctx, s.api, s.admin, base)
 	if err != nil {
@@ -316,7 +316,7 @@ func (s *seeder) ensureExperiment(ctx context.Context, envName string, env EnvSt
 	return s.startExperiment(ctx, envName, env, created.ID)
 }
 
-func (s *seeder) startExperiment(ctx context.Context, envName string, env EnvState, id int) error {
+func (s *provisioner) startExperiment(ctx context.Context, envName string, env EnvState, id int) error {
 	path := fmt.Sprintf("environments/%s/experiments/%d/start/", env.ClientKey, id)
 	if err := s.api.call(ctx, s.admin, "POST", path, map[string]any{}, nil); err != nil {
 		return err

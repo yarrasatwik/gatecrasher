@@ -171,7 +171,7 @@ func searchSplits(splits []split, fixed, segKey, env string, maxSearch int) (str
 }
 
 // TraitPool collects, per trait name, the values segment conditions mention
-// or that would satisfy them. It seeds realistic random inputs for parity
+// or that would satisfy them. It generates realistic random inputs for parity
 // checks.
 func TraitPool(segs []Segment) map[string][]string {
 	pool := map[string][]string{}

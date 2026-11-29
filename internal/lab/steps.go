@@ -40,7 +40,7 @@ type apiTag struct {
 	Label string `json:"label"`
 }
 
-func (s *seeder) ensureAdmin(ctx context.Context) error {
+func (s *provisioner) ensureAdmin(ctx context.Context) error {
 	creds := map[string]string{"email": s.state.AdminEmail, "password": s.state.AdminPassword}
 	tok, err := s.login(ctx, creds)
 	if err == nil {
@@ -59,7 +59,7 @@ func (s *seeder) ensureAdmin(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) login(ctx context.Context, creds map[string]string) (string, error) {
+func (s *provisioner) login(ctx context.Context, creds map[string]string) (string, error) {
 	var out struct {
 		Key string `json:"key"`
 	}
@@ -69,7 +69,7 @@ func (s *seeder) login(ctx context.Context, creds map[string]string) (string, er
 	return out.Key, nil
 }
 
-func (s *seeder) ensureOrganisation(ctx context.Context) error {
+func (s *provisioner) ensureOrganisation(ctx context.Context) error {
 	orgs, err := list[apiNamed](ctx, s.api, tokenAuth(s.token), "organisations/")
 	if err != nil {
 		return err
@@ -106,7 +106,7 @@ func (s *seeder) ensureOrganisation(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) ensureProject(ctx context.Context) error {
+func (s *provisioner) ensureProject(ctx context.Context) error {
 	projects, err := list[apiNamed](ctx, s.api, s.admin, fmt.Sprintf("projects/?organisation=%d", s.state.OrgID))
 	if err != nil {
 		return err
@@ -126,8 +126,8 @@ func (s *seeder) ensureProject(ctx context.Context) error {
 // ensureVersioning switches the declared environments to v2 feature
 // versioning. It runs last: Flagsmith migrates the existing feature states
 // into the first version, exactly as it does for a real team switching over,
-// and v1-only endpoints used while seeding are no longer accepted afterwards.
-func (s *seeder) ensureVersioning(ctx context.Context) error {
+// and v1-only endpoints used while provisioning are no longer accepted afterwards.
+func (s *provisioner) ensureVersioning(ctx context.Context) error {
 	envs, err := list[apiEnv](ctx, s.api, s.admin, fmt.Sprintf("environments/?project=%d", s.state.ProjectID))
 	if err != nil {
 		return err
@@ -150,7 +150,7 @@ func (s *seeder) ensureVersioning(ctx context.Context) error {
 
 // waitV2 polls until Flagsmith finishes the asynchronous switch to v2
 // feature versioning for an environment.
-func (s *seeder) waitV2(ctx context.Context, key string) error {
+func (s *provisioner) waitV2(ctx context.Context, key string) error {
 	for i := 0; i < 60; i++ {
 		var env apiEnv
 		if err := s.api.call(ctx, s.admin, "GET", "environments/"+key+"/", nil, &env); err != nil {
@@ -168,7 +168,7 @@ func (s *seeder) waitV2(ctx context.Context, key string) error {
 	return fmt.Errorf("environment did not switch to v2 feature versioning within 60s")
 }
 
-func (s *seeder) ensureEnvironments(ctx context.Context) error {
+func (s *provisioner) ensureEnvironments(ctx context.Context) error {
 	envs, err := list[apiEnv](ctx, s.api, s.admin, fmt.Sprintf("environments/?project=%d", s.state.ProjectID))
 	if err != nil {
 		return err
@@ -199,7 +199,7 @@ func (s *seeder) ensureEnvironments(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) ensureServerKey(ctx context.Context, envName, envKey string) (string, error) {
+func (s *provisioner) ensureServerKey(ctx context.Context, envName, envKey string) (string, error) {
 	keys, err := list[apiKey](ctx, s.api, s.admin, "environments/"+envKey+"/api-keys/")
 	if err != nil {
 		return "", err
@@ -217,7 +217,7 @@ func (s *seeder) ensureServerKey(ctx context.Context, envName, envKey string) (s
 	return k.Key, nil
 }
 
-func (s *seeder) ensureTags(ctx context.Context) error {
+func (s *provisioner) ensureTags(ctx context.Context) error {
 	path := fmt.Sprintf("projects/%d/tags/", s.state.ProjectID)
 	tags, err := list[apiTag](ctx, s.api, s.admin, path)
 	if err != nil {
@@ -284,7 +284,7 @@ func ruleSig(rules []apiRule) string {
 	return b.String()
 }
 
-func (s *seeder) ensureSegments(ctx context.Context) error {
+func (s *provisioner) ensureSegments(ctx context.Context) error {
 	path := fmt.Sprintf("projects/%d/segments/", s.state.ProjectID)
 	have, err := list[apiSegment](ctx, s.api, s.admin, path)
 	if err != nil {
@@ -321,10 +321,10 @@ func (s *seeder) ensureSegments(ctx context.Context) error {
 }
 
 // removeUndeclaredSegments deletes lab-project segments that are not in
-// seed_data.yaml (for example ones added while recording the watch-mode
+// lab_data.yaml (for example ones added while recording the watch-mode
 // walkthrough), so a reset restores exactly the declared state. Feature-specific
 // and system-managed (experiment) segments are never touched.
-func (s *seeder) removeUndeclaredSegments(ctx context.Context, path string, have []apiSegment) error {
+func (s *provisioner) removeUndeclaredSegments(ctx context.Context, path string, have []apiSegment) error {
 	declared := map[string]bool{}
 	for _, d := range s.opts.data.Segments {
 		declared[d.Name] = true
@@ -355,7 +355,7 @@ type apiFeature struct {
 	MVOptions       []apiMVOption `json:"multivariate_options"`
 }
 
-func (s *seeder) ensureFeatures(ctx context.Context) error {
+func (s *provisioner) ensureFeatures(ctx context.Context) error {
 	path := fmt.Sprintf("projects/%d/features/", s.state.ProjectID)
 	have, err := list[apiFeature](ctx, s.api, s.admin, path+"?page_size=100")
 	if err != nil {
@@ -391,7 +391,7 @@ func (s *seeder) ensureFeatures(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) tagIDsFor(labels []string) []int {
+func (s *provisioner) tagIDsFor(labels []string) []int {
 	ids := make([]int, 0, len(labels))
 	for _, l := range labels {
 		ids = append(ids, s.tagIDs[l])
@@ -400,7 +400,7 @@ func (s *seeder) tagIDsFor(labels []string) []int {
 	return ids
 }
 
-func (s *seeder) featureBody(f FeatureData) map[string]any {
+func (s *provisioner) featureBody(f FeatureData) map[string]any {
 	body := map[string]any{
 		"name": f.Name, "type": "STANDARD", "default_enabled": f.DefaultEnabled,
 		"description": f.Description, "tags": s.tagIDsFor(f.Tags), "is_server_key_only": false,
@@ -420,7 +420,7 @@ func (s *seeder) featureBody(f FeatureData) map[string]any {
 }
 
 // featureDrift returns the PATCH body that undoes drift, or nil if none.
-func (s *seeder) featureDrift(want FeatureData, cur apiFeature) map[string]any {
+func (s *provisioner) featureDrift(want FeatureData, cur apiFeature) map[string]any {
 	patch := map[string]any{}
 	if cur.IsServerKeyOnly {
 		patch["is_server_key_only"] = false
@@ -445,7 +445,7 @@ type apiTrait struct {
 	Value any    `json:"trait_value"`
 }
 
-func (s *seeder) ensureIdentities(ctx context.Context) error {
+func (s *provisioner) ensureIdentities(ctx context.Context) error {
 	for _, name := range s.opts.data.Environments {
 		env := s.state.Environments[name]
 		for _, id := range s.opts.data.Identities {
@@ -457,7 +457,7 @@ func (s *seeder) ensureIdentities(ctx context.Context) error {
 	return nil
 }
 
-func (s *seeder) ensureIdentity(ctx context.Context, envName string, env EnvState, id IdentityData) error {
+func (s *provisioner) ensureIdentity(ctx context.Context, envName string, env EnvState, id IdentityData) error {
 	h := clientKeyAuth(env.ClientKey)
 	var cur struct {
 		Traits []apiTrait `json:"traits"`

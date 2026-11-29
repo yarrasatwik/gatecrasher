@@ -266,7 +266,7 @@ func TestEmailOnlyStandalone(t *testing.T) {
 	}
 }
 
-// TestLabControlFlags mirrors the lab seed: payment_config is the only
+// TestLabControlFlags mirrors the lab provision: payment_config is the only
 // secret; the control flags never become one.
 func TestLabControlFlags(t *testing.T) {
 	if c := classify("payment_config", labPaymentConfig); c.Category != model.CatSecret {

@@ -38,7 +38,7 @@ func (b *Backend) RunAudit(ctx context.Context, progress func(stage, msg string)
 		return "", err
 	}
 	if b.A.receiver != nil {
-		b.A.receiver.Seed(findingIDs(r))
+		b.A.receiver.Prime(findingIDs(r))
 	}
 	return r.ID, nil
 }

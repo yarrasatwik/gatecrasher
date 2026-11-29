@@ -23,10 +23,10 @@ import (
 
 const budgetClientKey = "ENVKEYacmeshopprod0123456"
 
-// stubLab is a small in-memory Flagsmith plus the shop page, built from the
+// testLab is a small in-memory Flagsmith plus the shop page, built from the
 // recorded responses in tests/fixtures. It counts every request it receives,
 // so the tests can compare what the audit says it sent with what arrived.
-type stubLab struct {
+type testLab struct {
 	srv  *httptest.Server
 	hits atomic.Int64
 }
@@ -42,10 +42,10 @@ func fixture(t *testing.T, name string) []byte {
 	return []byte(s)
 }
 
-func newStubLab(t *testing.T) *stubLab {
+func newTestLab(t *testing.T) *testLab {
 	t.Helper()
 	redact.Reset()
-	l := &stubLab{}
+	l := &testLab{}
 	flags := fixture(t, "flags_client.json")
 	gold := fixture(t, "identity_probe_transient.json")
 	plain := []byte(`{"identifier":"x","traits":[],"flags":` + string(flags) + `}`)
@@ -90,7 +90,7 @@ func newStubLab(t *testing.T) *stubLab {
 	return l
 }
 
-func (l *stubLab) app(t *testing.T, mut func(*config.Config)) *App {
+func (l *testLab) app(t *testing.T, mut func(*config.Config)) *App {
 	t.Helper()
 	host := strings.TrimPrefix(l.srv.URL, "http://")
 	dir := t.TempDir()
@@ -119,8 +119,8 @@ func fullAudit(a *App, budget int) AuditOptions {
 	return AuditOptions{Outside: true, Inside: true, ParitySamples: a.Cfg.ParitySamples(), Budget: budget}
 }
 
-func TestStubLabAuditRunsEveryStage(t *testing.T) {
-	l := newStubLab(t)
+func TestLocalLabAuditRunsEveryStage(t *testing.T) {
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	r, err := a.Audit(context.Background(), fullAudit(a, 0))
 	if err != nil {
@@ -135,7 +135,7 @@ func TestStubLabAuditRunsEveryStage(t *testing.T) {
 		}
 	}
 	if r.Stats.ProbesSent != l.hits.Load() {
-		t.Fatalf("report says %d requests, stub received %d", r.Stats.ProbesSent, l.hits.Load())
+		t.Fatalf("report says %d requests, test received %d", r.Stats.ProbesSent, l.hits.Load())
 	}
 	var sum int64
 	for _, n := range r.Stats.StageRequests {
@@ -147,14 +147,14 @@ func TestStubLabAuditRunsEveryStage(t *testing.T) {
 }
 
 func TestBudgetOf50StopsAuditAndMarksStagesIncomplete(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	r, err := a.Audit(context.Background(), fullAudit(a, 50))
 	if err != nil {
 		t.Fatalf("a budget stop is a result, not an error: %v", err)
 	}
 	if got := l.hits.Load(); got > 50 {
-		t.Fatalf("stub received %d requests with a budget of 50", got)
+		t.Fatalf("test received %d requests with a budget of 50", got)
 	}
 	if r.Stats.ProbesSent > 50 || r.Stats.Budget != 50 {
 		t.Fatalf("probes_sent=%d budget=%d", r.Stats.ProbesSent, r.Stats.Budget)
@@ -177,7 +177,7 @@ func TestBudgetOf50StopsAuditAndMarksStagesIncomplete(t *testing.T) {
 }
 
 func TestBudgetStopNeverReportsUncheckedFindingsAsSafe(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	full, err := a.Audit(context.Background(), fullAudit(a, 0))
 	if err != nil {
@@ -228,7 +228,7 @@ func TestBudgetStopNeverReportsUncheckedFindingsAsSafe(t *testing.T) {
 }
 
 func TestConfigMaxRequestsActsAsTheBudget(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, func(c *config.Config) { c.Probes.MaxRequests = 40 })
 	r, err := a.Audit(context.Background(), fullAudit(a, 0))
 	if err != nil {
@@ -249,7 +249,7 @@ func TestConfigMaxRequestsActsAsTheBudget(t *testing.T) {
 }
 
 func TestDryRunEstimateSendsNothing(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	e := a.Estimate(fullAudit(a, 0))
 	if l.hits.Load() != 0 {
@@ -267,7 +267,7 @@ func TestDryRunEstimateSendsNothing(t *testing.T) {
 }
 
 func TestEstimateShowsWhereABudgetWouldStopTheRun(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	e := a.Estimate(fullAudit(a, 50))
 	if !strings.Contains(e.Text(), "budget 50") || !strings.Contains(e.Text(), "incomplete (budget)") {
@@ -279,8 +279,8 @@ func within(est, actual int, pct float64) bool {
 	return math.Abs(float64(est)-float64(actual)) <= pct*float64(actual)
 }
 
-func TestEstimateIsWithinTenPercentOfAStubLabRun(t *testing.T) {
-	l := newStubLab(t)
+func TestEstimateIsWithinTenPercentOfALocalLabRun(t *testing.T) {
+	l := newTestLab(t)
 	a := l.app(t, nil)
 	cold := a.Estimate(fullAudit(a, 0)) // no earlier report: config and assumptions only
 	r, err := a.Audit(context.Background(), fullAudit(a, 0))
@@ -305,7 +305,7 @@ func TestEstimateIsWithinTenPercentOfAStubLabRun(t *testing.T) {
 }
 
 func TestCloudProfileShrinksTheRun(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	lab := l.app(t, nil)
 	cloud := l.app(t, func(c *config.Config) { c.Profile = config.ProfileCloud })
 	rl, err := lab.Audit(context.Background(), fullAudit(lab, 0))
@@ -344,7 +344,7 @@ func TestHourlyBudgetRollsOverAnHour(t *testing.T) {
 }
 
 func TestWatchRecheckRespectsRequestsPerHour(t *testing.T) {
-	l := newStubLab(t)
+	l := newTestLab(t)
 	a := l.app(t, func(c *config.Config) { c.Watch.MaxRequestsPerHour = 5 })
 	_, err := a.recheckChange(context.Background(), watch.Change{})
 	if err == nil || !strings.Contains(err.Error(), "incomplete (budget)") {

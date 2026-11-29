@@ -1,7 +1,7 @@
 //go:build lab
 
 // Package integration runs Gatecrasher end to end against the self-hosted
-// Flagsmith lab (make lab-up lab-seed; the storefront on :3030). Run with:
+// Flagsmith lab (make lab-up lab-provision; the storefront on :3030). Run with:
 //
 //	go test -tags lab -count=1 -timeout 15m ./tests/integration/...
 package integration
@@ -57,7 +57,7 @@ func newApp(t *testing.T) *app.App {
 	cfg.StateDir, cfg.ReportDir = filepath.Join(dir, "state"), filepath.Join(dir, "reports")
 	cfg.PropagationTimeoutS = 90
 	if cfg.OrgAPIKey == "" {
-		t.Fatal("GATECRASHER_ORG_API_KEY missing: run the lab seed first")
+		t.Fatal("GATECRASHER_ORG_API_KEY missing: run the lab provision first")
 	}
 	a, err := app.New(cfg)
 	if err != nil {
