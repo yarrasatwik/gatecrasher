@@ -54,7 +54,7 @@ type Probes struct {
 
 // DefaultAIConcurrency and MaxAIConcurrency bound the parallel AI calls.
 const (
-	DefaultAIConcurrency = 4
+	DefaultAIConcurrency = 8
 	MaxAIConcurrency     = 32
 )
 
@@ -132,7 +132,7 @@ type Config struct {
 	// (a signed-in Claude Code CLI) or "off". Empty means "api" when a key
 	// is set, else off.
 	// It is either a bare provider name (ai: off) or a mapping
-	// (ai: {provider: api, concurrency: 4}).
+	// (ai: {provider: api, concurrency: 8}).
 	AI        AISettings `yaml:"ai"`
 	ReportDir string     `yaml:"report_dir"`
 	Watch     Watch      `yaml:"watch"`

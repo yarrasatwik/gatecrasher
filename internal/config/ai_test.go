@@ -13,8 +13,8 @@ func TestAIScalarKeepsWorkingAndDefaultsConcurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.AI.Provider != "claude-code" || c.AI.Concurrency != 4 {
-		t.Fatalf("ai = %+v, want provider claude-code, concurrency 4", c.AI)
+	if c.AI.Provider != "claude-code" || c.AI.Concurrency != 8 || DefaultAIConcurrency != 8 {
+		t.Fatalf("ai = %+v, want provider claude-code, concurrency 8", c.AI)
 	}
 }
 
