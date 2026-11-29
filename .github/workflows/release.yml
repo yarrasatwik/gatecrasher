@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]  # full versions only; moving the v1 Action tag does not release
 
 permissions:
   contents: write
